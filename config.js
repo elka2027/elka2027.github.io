@@ -16,5 +16,5 @@ window.CHECK_CONFIG = {
   // URL веб-приложения Apps Script после развёртывания (…/exec). Пока пусто — локальный режим на телефоне.
   scriptUrl: "https://script.google.com/macros/s/AKfycbxxkY5UgA2G_L2FqKlYmoeKBnYv6jBCbAp-s3959vMiK-9xlOatKyd9VWJVxUfCrkg/exec",
   // Пароль только для check-admin.html (контролёрам не нужен)
-  adminPin: "1027"
+  adminPin: "10012027"
 };
