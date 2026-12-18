@@ -40,8 +40,9 @@
   .seat{cursor:pointer}
   svg#hall{user-select:none;-webkit-user-select:none}
   .seat.taken{stroke:rgba(0,0,0,.45)}
-  .seat.checked{stroke:#0d7a3f;stroke-width:2.6}
-  .seat.checked.taken{stroke:#065c2e;stroke-width:2.8}
+  .seat.checked{fill:#064e3b;stroke:#033d2f;stroke-width:1.4}
+  .seat.checked.taken{fill:#064e3b;stroke:#022e24;stroke-width:1.5}
+  .num.passed{fill:#ffe566;font-weight:700}
   .selinfo{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fafbfc}
   .selinfo .t{font-size:12px;color:var(--muted)}
   .selinfo .who{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:16px;font-weight:650;overflow-wrap:anywhere}
@@ -368,9 +369,22 @@
     var counts = {}, grp = {}, total = {}, taken = 0, all = 0, passed = 0, special = {all:0, taken:0};
     SEATS.forEach(function(s){
       var o = owners[s[0]], e = seatEl[s[0]], sec = s[1], isChecked = !!checked[s[0]];
-      if(o){ e.rect.style.fill = o.color; e.rect.classList.add("taken"); e.text.style.fill = textOn(o.color); }
-      else { e.rect.style.fill = ""; e.rect.classList.remove("taken"); e.text.style.fill = ""; }
+      if(isChecked){
+        // прошедшие: тёмно-изумрудный + жёлтый номер (важнее цвета группы)
+        e.rect.style.fill = "#064e3b";
+        e.rect.classList.add("taken");
+        e.text.style.fill = "#ffe566";
+      } else if(o){
+        e.rect.style.fill = o.color;
+        e.rect.classList.add("taken");
+        e.text.style.fill = textOn(o.color);
+      } else {
+        e.rect.style.fill = "";
+        e.rect.classList.remove("taken");
+        e.text.style.fill = "";
+      }
       e.rect.classList.toggle("checked", isChecked);
+      e.text.classList.toggle("passed", isChecked);
       e.title.textContent = sec + ", ряд " + s[2] + ", место " + s[3] + (o ? " — " + o.name : " — свободно") + (notes[s[0]] ? " (" + notes[s[0]] + ")" : "") + (isChecked ? " ✓ прошёл контроль" : "");
       e.rect.classList.toggle("dim", !!selected && (selected === FREE ? !!o : (!o || o.name !== selected)));
       if(sec === SPECIAL){ special.all++; if(o) special.taken++; }
@@ -386,7 +400,7 @@
     function card(k, a, b){ var p = b ? Math.round(a / b * 100) : 0; return '<div class="stat"><div class="k">' + k + '</div><div class="v">' + a + ' <small>из ' + b + '</small></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }
     html += '<div class="stat"><div class="k">Свободно</div><div class="v">' + (all - taken) + ' <small>из ' + all + '</small></div><div class="bar"><i style="width:' + (all ? Math.round((all-taken)/all*100) : 0) + '%;background:#2e9d5b"></i></div></div>';
     html += card("Роздано всего", taken, all);
-    html += '<div class="stat"><div class="k">Прошли контроль</div><div class="v">' + passed + ' <small>из ' + (taken || all) + '</small></div><div class="bar"><i style="width:' + ((taken || all) ? Math.round(passed / (taken || all) * 100) : 0) + '%;background:#0d7a3f"></i></div></div>';
+    html += '<div class="stat"><div class="k">Прошли контроль</div><div class="v">' + passed + ' <small>из ' + (taken || all) + '</small></div><div class="bar"><i style="width:' + ((taken || all) ? Math.round(passed / (taken || all) * 100) : 0) + '%;background:#064e3b"></i></div></div>';
     STAT_GROUPS.forEach(function(g){ html += card(g[0] + " — роздано", grp[g[0]]||0, total[g[0]]||0); });
     st.innerHTML = html;
 
