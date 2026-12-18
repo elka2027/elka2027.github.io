@@ -183,7 +183,8 @@
     <h1>QR на оборот билетов</h1>
     <p>
       Билеты горизонтальные <strong>210×70&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
-      QR 4×4&nbsp;см, порядок как в таблице «Места».
+      QR 4×4&nbsp;см с латиницей (<code>P-1-1</code>), чтобы Safari стабильно читал код;
+      на билете рядом остаётся кириллица из таблицы.
       Если печатаете на оборот уже готовых листов: при перевороте через верх включите «Снизу вверх».
     </p>
     <div class="row">
@@ -246,12 +247,13 @@
       if (seat.row) place.push("ряд " + seat.row);
       if (seat.seat) place.push("место " + seat.seat);
       var meta = place.join(", ");
+      var payload = C.asciiCode(seat.code);
       return (
         '<div class="cell">' +
-        '<img alt="" width="151" height="151" src="' + qrDataUrl(seat.code) + '">' +
+        '<img alt="" width="151" height="151" src="' + qrDataUrl(payload) + '">' +
         '<div class="text">' +
         '<div class="code">' + seat.code + "</div>" +
-        (meta ? '<div class="meta">' + meta + "</div>" : "") +
+        '<div class="meta">QR: ' + payload + (meta ? " · " + meta : "") + "</div>" +
         "</div></div>"
       );
     }

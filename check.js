@@ -13,11 +13,55 @@
     return (CFG.scriptUrl || "").trim();
   }
 
+  // В QR — латиница (Safari/сканеры плохо едят «П»). В таблице — кириллица.
+  var LATIN_TO_CYR = [
+    ["POV", "ПОВ"],
+    ["BC", "БЦ"],
+    ["BA", "БА"],
+    ["BB", "ББ"],
+    ["LA", "ЛА"],
+    ["LB", "ЛБ"],
+    ["P", "П"],
+  ];
+  var CYR_TO_LATIN = [
+    ["ПОВ", "POV"],
+    ["БЦ", "BC"],
+    ["БА", "BA"],
+    ["ББ", "BB"],
+    ["ЛА", "LA"],
+    ["ЛБ", "LB"],
+    ["П", "P"],
+  ];
+
   function normalizeCode(value) {
-    return String(value || "")
+    var code = String(value || "")
       .trim()
       .toUpperCase()
-      .replace(/\s+/g, "");
+      .replace(/\s+/g, "")
+      .replace(/[–—]/g, "-");
+    var i;
+    for (i = 0; i < LATIN_TO_CYR.length; i++) {
+      var lat = LATIN_TO_CYR[i][0];
+      var cyr = LATIN_TO_CYR[i][1];
+      if (code === lat || code.indexOf(lat + "-") === 0) {
+        return cyr + code.slice(lat.length);
+      }
+    }
+    return code;
+  }
+
+  /** ASCII-вариант для QR: П-1-1 → P-1-1 */
+  function asciiCode(value) {
+    var code = normalizeCode(value);
+    var i;
+    for (i = 0; i < CYR_TO_LATIN.length; i++) {
+      var cyr = CYR_TO_LATIN[i][0];
+      var lat = CYR_TO_LATIN[i][1];
+      if (code === cyr || code.indexOf(cyr + "-") === 0) {
+        return lat + code.slice(cyr.length);
+      }
+    }
+    return code;
   }
 
   function parseCSV(text) {
@@ -392,6 +436,7 @@
     seatsUrl: seatsUrl,
     scriptUrl: scriptUrl,
     normalizeCode: normalizeCode,
+    asciiCode: asciiCode,
     loadSeats: loadSeats,
     checkCode: checkCode,
     listStatus: listStatus,

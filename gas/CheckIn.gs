@@ -95,10 +95,30 @@ function json_(obj) {
 }
 
 function normalizeCode_(value) {
-  return String(value || "")
+  var code = String(value || "")
     .trim()
     .toUpperCase()
-    .replace(/\s+/g, "");
+    .replace(/\s+/g, "")
+    .replace(/[–—]/g, "-");
+  // QR печатаем латиницей (P-1-1); в таблице кириллица (П-1-1)
+  var map = [
+    ["POV", "ПОВ"],
+    ["BC", "БЦ"],
+    ["BA", "БА"],
+    ["BB", "ББ"],
+    ["LA", "ЛА"],
+    ["LB", "ЛБ"],
+    ["P", "П"],
+  ];
+  var i;
+  for (i = 0; i < map.length; i++) {
+    var lat = map[i][0];
+    var cyr = map[i][1];
+    if (code === lat || code.indexOf(lat + "-") === 0) {
+      return cyr + code.slice(lat.length);
+    }
+  }
+  return code;
 }
 
 function getSpreadsheet_() {
