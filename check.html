@@ -16,7 +16,8 @@
     <div id="resultBox" class="result" hidden></div>
 
     <div class="stage" id="stage">
-      <video id="video" playsinline muted autoplay></video>
+      <video id="video" playsinline webkit-playsinline muted autoplay></video>
+      <canvas id="scanCanvas" hidden aria-hidden="true"></canvas>
       <div class="veil"></div>
       <div class="viewfinder">
         <div class="frame">
@@ -43,22 +44,27 @@
   </div>
 
   <script src="config.js"></script>
+  <script src="vendor/jsQR.js"></script>
   <script src="check.js"></script>
   <script>
   (function () {
     var C = window.ElkaCheck;
     var seatsByCode = {};
     var detector = null;
+    var useJsQR = false;
     var stream = null;
     var raf = 0;
     var busy = false;
     var paused = false;
     var lastValue = "";
     var lastAt = 0;
+    var frameSkip = 0;
 
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
     var video = C.el("video");
+    var scanCanvas = C.el("scanCanvas");
+    var scanCtx = scanCanvas.getContext("2d", { willReadFrequently: true });
     var camMsg = C.el("camMsg");
     var resultBox = C.el("resultBox");
     var btnCam = C.el("btnCam");
@@ -103,25 +109,62 @@
       btnCam.textContent = "Включить камеру";
     }
 
+    function detectJsQR() {
+      if (typeof jsQR !== "function" || !video.videoWidth) return null;
+      var maxW = 640;
+      var scale = Math.min(1, maxW / video.videoWidth);
+      var w = Math.max(1, Math.floor(video.videoWidth * scale));
+      var h = Math.max(1, Math.floor(video.videoHeight * scale));
+      if (scanCanvas.width !== w) scanCanvas.width = w;
+      if (scanCanvas.height !== h) scanCanvas.height = h;
+      scanCtx.drawImage(video, 0, 0, w, h);
+      var image = scanCtx.getImageData(0, 0, w, h);
+      var code = jsQR(image.data, w, h, { inversionAttempts: "dontInvert" });
+      return code && code.data ? code.data : null;
+    }
+
     async function scanLoop() {
-      if (paused || !detector || !video || video.readyState < 2) {
+      if (paused || !stream || !video || video.readyState < 2) {
         raf = requestAnimationFrame(scanLoop);
         return;
       }
       try {
-        var codes = await detector.detect(video);
-        if (codes && codes.length) {
-          var hit = codes[0];
+        var value = null;
+        if (useJsQR) {
+          frameSkip = (frameSkip + 1) % 2;
+          if (frameSkip === 0) value = detectJsQR();
+        } else if (detector) {
+          var codes = await detector.detect(video);
+          if (codes && codes.length && codes[0].rawValue) value = codes[0].rawValue;
+        }
+        if (value) {
           var now = Date.now();
-          if (hit.rawValue && !(hit.rawValue === lastValue && now - lastAt < 2500)) {
-            lastValue = hit.rawValue;
+          if (!(value === lastValue && now - lastAt < 2500)) {
+            lastValue = value;
             lastAt = now;
             if (navigator.vibrate) navigator.vibrate(40);
-            await runCheck(hit.rawValue);
+            await runCheck(value);
           }
         }
       } catch (e) {}
       raf = requestAnimationFrame(scanLoop);
+    }
+
+    async function openCameraStream() {
+      var attempts = [
+        { audio: false, video: { facingMode: { ideal: "environment" } } },
+        { audio: false, video: { facingMode: "environment" } },
+        { audio: false, video: true }
+      ];
+      var lastErr = null;
+      for (var i = 0; i < attempts.length; i++) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(attempts[i]);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("camera");
     }
 
     async function startCam() {
@@ -132,26 +175,33 @@
         manualForm.classList.add("on");
         return;
       }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camMsg.textContent = "Камера недоступна в этом браузере. Введите код вручную.";
+        manualForm.classList.add("on");
+        return;
+      }
       detector = await C.createDetector();
-      if (!detector) {
-        camMsg.textContent = "Этот браузер не читает QR с камеры. Введите код вручную или откройте в Chrome на Android.";
+      useJsQR = !detector && typeof jsQR === "function";
+      if (!detector && !useJsQR) {
+        camMsg.textContent = "Не удалось подключить чтение QR. Введите код вручную.";
         manualForm.classList.add("on");
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
-        });
+        stream = await openCameraStream();
+        video.setAttribute("playsinline", "true");
+        video.setAttribute("webkit-playsinline", "true");
+        video.muted = true;
         video.srcObject = stream;
         await video.play();
         camMsg.hidden = true;
         btnCam.textContent = "Остановить";
         lastValue = "";
         lastAt = 0;
+        frameSkip = 0;
         scanLoop();
       } catch (e) {
-        camMsg.textContent = "Не удалось открыть камеру. Можно ввести код вручную.";
+        camMsg.textContent = "Не удалось открыть камеру. Разрешите доступ в настройках Safari и попробуйте снова, либо введите код вручную.";
         manualForm.classList.add("on");
         stopCam();
       }
