@@ -14,7 +14,7 @@ window.CHECK_CONFIG = {
   // Тот же опубликованный CSV листа «Места» (только чтение кодов)
   seatsSheetUrl: "",
   // URL веб-приложения Apps Script после развёртывания (…/exec). Пока пусто — локальный режим на телефоне.
-  scriptUrl: "https://script.google.com/macros/s/AKfycbxCbvlmdRpUoj8vKgqMU65Zc-H5WG1XFSaD_g98aEhawdHdbHtVHXGTn1nAjAF1pfE/exec",
+  scriptUrl: "https://script.google.com/macros/s/AKfycbxxkY5UgA2G_L2FqKlYmoeKBnYv6jBCbAp-s3959vMiK-9xlOatKyd9VWJVxUfCrkg/exec",
   // Необязательный пароль только для check-admin.html (оставьте пустым, если не нужен)
   adminPin: ""
 };
