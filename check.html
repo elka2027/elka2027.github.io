@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#0b2a28">
+  <title>Проверка билетов — Ёлка 2027</title>
+  <link rel="stylesheet" href="check.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="brand">Сверка</h1>
+    <p class="lead">Проверка билетов на входе. Зелёная галочка — проход, жёлтый знак — повторная попытка.</p>
+    <div class="mode" id="modeBanner">Загрузка списка мест…</div>
+
+    <div id="resultBox" class="result" hidden></div>
+
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="veil"></div>
+      <div class="viewfinder">
+        <div class="frame">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <div class="scanline"></div>
+        </div>
+      </div>
+      <div class="overlay-msg" id="camMsg">Наведите камеру на QR билета</div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btnCam">Включить камеру</button>
+      <button type="button" class="secondary" id="btnManual">Вручную</button>
+    </div>
+
+    <form class="manual" id="manualForm">
+      <input id="manualInput" inputmode="text" autocomplete="off" placeholder="Например П-1-1" aria-label="Код билета">
+      <button type="submit" class="primary">Найти</button>
+    </form>
+
+    <p class="hint">Коды совпадают с местами на схеме зала. Список мест и группы продаж не меняются.</p>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="check.js"></script>
+  <script>
+  (function () {
+    var C = window.ElkaCheck;
+    var seatsByCode = {};
+    var detector = null;
+    var stream = null;
+    var raf = 0;
+    var busy = false;
+    var paused = false;
+    var lastValue = "";
+    var lastAt = 0;
+
+    var modeBanner = C.el("modeBanner");
+    var stage = C.el("stage");
+    var video = C.el("video");
+    var camMsg = C.el("camMsg");
+    var resultBox = C.el("resultBox");
+    var btnCam = C.el("btnCam");
+    var btnManual = C.el("btnManual");
+    var manualForm = C.el("manualForm");
+    var manualInput = C.el("manualInput");
+
+    function setMode() {
+      if (C.scriptUrl()) {
+        modeBanner.className = "mode ok";
+        modeBanner.textContent = "Общий учёт включён: статусы прохода видны на всех телефонах.";
+      } else {
+        modeBanner.className = "mode";
+        modeBanner.textContent = "Локальный режим: статусы только на этом телефоне. Для общего учёта подключите скрипт — см. CHECK.md.";
+      }
+    }
+
+    async function boot() {
+      setMode();
+      try {
+        var seats = await C.loadSeats();
+        seatsByCode = {};
+        seats.forEach(function (s) { seatsByCode[s.code] = s; });
+        modeBanner.textContent = (C.scriptUrl()
+          ? "Общий учёт · "
+          : "Локальный режим · ") + seats.length + " мест из таблицы. Распределение групп не затрагивается.";
+        modeBanner.className = C.scriptUrl() ? "mode ok" : "mode";
+      } catch (e) {
+        modeBanner.className = "mode";
+        modeBanner.textContent = "Не удалось загрузить лист «Места». Проверьте seatsSheetUrl / sheetUrl в config.js.";
+      }
+    }
+
+    function stopCam() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+      video.srcObject = null;
+      camMsg.hidden = false;
+      camMsg.textContent = "Камера остановлена";
+      btnCam.textContent = "Включить камеру";
+    }
+
+    async function scanLoop() {
+      if (paused || !detector || !video || video.readyState < 2) {
+        raf = requestAnimationFrame(scanLoop);
+        return;
+      }
+      try {
+        var codes = await detector.detect(video);
+        if (codes && codes.length) {
+          var hit = codes[0];
+          var now = Date.now();
+          if (hit.rawValue && !(hit.rawValue === lastValue && now - lastAt < 2500)) {
+            lastValue = hit.rawValue;
+            lastAt = now;
+            if (navigator.vibrate) navigator.vibrate(40);
+            await runCheck(hit.rawValue);
+          }
+        }
+      } catch (e) {}
+      raf = requestAnimationFrame(scanLoop);
+    }
+
+    async function startCam() {
+      camMsg.hidden = false;
+      camMsg.textContent = "Запрашиваем доступ к камере…";
+      if (!C.isSecureCameraContext()) {
+        camMsg.textContent = "Камера доступна только по HTTPS.";
+        manualForm.classList.add("on");
+        return;
+      }
+      detector = await C.createDetector();
+      if (!detector) {
+        camMsg.textContent = "Этот браузер не читает QR с камеры. Введите код вручную или откройте в Chrome на Android.";
+        manualForm.classList.add("on");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        camMsg.hidden = true;
+        btnCam.textContent = "Остановить";
+        lastValue = "";
+        lastAt = 0;
+        scanLoop();
+      } catch (e) {
+        camMsg.textContent = "Не удалось открыть камеру. Можно ввести код вручную.";
+        manualForm.classList.add("on");
+        stopCam();
+      }
+    }
+
+    async function runCheck(raw) {
+      if (busy || paused) return;
+      busy = true;
+      paused = true;
+      stage.classList.add("compact");
+      try {
+        var data = await C.checkCode(seatsByCode, raw);
+        data.code = C.normalizeCode(raw);
+        C.showResult(resultBox, data);
+        resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (e) {
+        C.showResult(resultBox, { outcome: "invalid", ticket: null, code: C.normalizeCode(raw) });
+        modeBanner.textContent = "Ошибка проверки. Если подключён скрипт — проверьте scriptUrl в config.js.";
+        modeBanner.className = "mode";
+      } finally {
+        busy = false;
+      }
+    }
+
+    btnCam.addEventListener("click", function () {
+      if (stream) stopCam();
+      else startCam();
+    });
+
+    btnManual.addEventListener("click", function () {
+      manualForm.classList.toggle("on");
+      if (manualForm.classList.contains("on")) manualInput.focus();
+    });
+
+    manualForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var value = manualInput.value;
+      if (!value.trim()) return;
+      manualInput.value = "";
+      runCheck(value);
+    });
+
+    document.addEventListener("elka-check-closed", function () {
+      paused = false;
+      stage.classList.remove("compact");
+    });
+
+    boot();
+  })();
+  </script>
+</body>
+</html>

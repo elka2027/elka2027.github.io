@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b2a28">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Контроль прохода — Ёлка 2027</title>
+  <link rel="stylesheet" href="check.css">
+</head>
+<body>
+  <div class="wrap admin-wrap">
+    <p class="hint" style="text-align:left;margin:0">Внутренний раздел</p>
+    <h1 class="brand" style="font-size:2rem">Контроль прохода</h1>
+    <p class="lead">Кто прошёл и кто пытался пройти повторно. Лист «Места» и группы продаж не меняются — пишется только лист «Контроль» (или локальный журнал на телефоне).</p>
+    <p class="hint" style="text-align:left"><a href="check.html" style="color:var(--signal)">← К проверке на входе</a></p>
+
+    <div class="mode" id="modeBanner">Загрузка…</div>
+    <div id="pinGate" hidden>
+      <form class="search" id="pinForm">
+        <input id="pinInput" type="password" placeholder="PIN из config.js" autocomplete="current-password">
+        <button class="primary" type="submit">Войти</button>
+      </form>
+    </div>
+
+    <div id="app" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="filters" id="filters">
+        <button type="button" data-f="all" class="secondary on">Все</button>
+        <button type="button" data-f="unused" class="secondary">Не прошли</button>
+        <button type="button" data-f="used" class="secondary">Прошли</button>
+        <button type="button" data-f="repeats" class="secondary">Повторы</button>
+      </div>
+      <form class="search" id="searchForm">
+        <input id="searchInput" placeholder="Поиск по коду, сектору или «кому отдано»">
+        <button class="primary" type="submit">Найти</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Код</th>
+              <th>Место</th>
+              <th>Статус</th>
+              <th>Проход</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pageInfo"></span>
+        <div style="display:flex;gap:0.4rem">
+          <button type="button" class="secondary" id="prevPage">Назад</button>
+          <button type="button" class="secondary" id="nextPage">Далее</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="check.js"></script>
+  <script>
+  (function () {
+    var C = window.ElkaCheck;
+    var filter = "all";
+    var search = "";
+    var page = 1;
+    var pageSize = 50;
+    var seats = [];
+
+    var modeBanner = C.el("modeBanner");
+    var pinGate = C.el("pinGate");
+    var app = C.el("app");
+    var stats = C.el("stats");
+    var tbody = C.el("tbody");
+    var pageInfo = C.el("pageInfo");
+
+    function unlocked() {
+      var pin = (C.CFG.adminPin || "").trim();
+      if (!pin) return true;
+      return sessionStorage.getItem("elka-check-admin") === pin;
+    }
+
+    function renderStats(s) {
+      stats.innerHTML =
+        card("Всего", s.total) +
+        card("Не прошли", s.unused) +
+        card("Прошли", s.used, "var(--ok)") +
+        card("Повторы", s.repeats, "var(--warn)");
+    }
+
+    function card(label, value, color) {
+      return '<div class="stat"><div class="label">' + label + '</div><div class="value" style="' +
+        (color ? "color:" + color : "") + '">' + value + "</div></div>";
+    }
+
+    function badge(row) {
+      if (row.attemptCount > 1) {
+        return '<span class="badge reuse">повтор · ' + row.attemptCount + "</span>";
+      }
+      if (row.status === "used") return '<span class="badge used">прошёл</span>';
+      return '<span class="badge unused">не прошёл</span>';
+    }
+
+    async function load() {
+      modeBanner.textContent = C.scriptUrl()
+        ? "Общий учёт через Apps Script"
+        : "Локальный журнал этого браузера";
+      modeBanner.className = C.scriptUrl() ? "mode ok" : "mode";
+      try {
+        if (!seats.length) seats = await C.loadSeats();
+        var data = await C.listStatus({
+          seats: seats,
+          filter: filter,
+          search: search,
+          page: page,
+          pageSize: pageSize,
+        });
+        renderStats(data.stats);
+        tbody.innerHTML = data.tickets.map(function (row) {
+          var place = C.formatPlace(row);
+          return "<tr><td style=\"font-family:ui-monospace,monospace\">" + row.code +
+            "</td><td>" + (row.owner ? "<strong>" + row.owner + "</strong><br>" : "") +
+            "<span style=\"color:var(--muted)\">" + place + "</span></td><td>" + badge(row) +
+            "</td><td style=\"color:var(--muted)\">" +
+            (row.checkedAt ? new Date(row.checkedAt).toLocaleString("ru-RU") : "—") +
+            "</td></tr>";
+        }).join("") || "<tr><td colspan=\"4\" style=\"text-align:center;color:var(--muted)\">Ничего не найдено</td></tr>";
+        var pages = Math.max(1, Math.ceil(data.total / pageSize));
+        pageInfo.textContent = "Стр. " + page + " из " + pages + " · " + data.total + " записей";
+        C.el("prevPage").disabled = page <= 1;
+        C.el("nextPage").disabled = page >= pages;
+      } catch (e) {
+        modeBanner.className = "mode";
+        modeBanner.textContent = "Не удалось загрузить данные контроля.";
+      }
+    }
+
+    function openApp() {
+      pinGate.hidden = true;
+      app.hidden = false;
+      load();
+    }
+
+    if (!unlocked()) {
+      pinGate.hidden = false;
+      modeBanner.textContent = "Введите PIN из CHECK_CONFIG.adminPin";
+      C.el("pinForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var pin = (C.CFG.adminPin || "").trim();
+        if (C.el("pinInput").value === pin) {
+          sessionStorage.setItem("elka-check-admin", pin);
+          openApp();
+        } else {
+          modeBanner.textContent = "Неверный PIN";
+        }
+      });
+    } else {
+      openApp();
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function (btn) {
+      btn.addEventListener("click", function () {
+        Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function (b) {
+          b.classList.toggle("on", b === btn);
+        });
+        filter = btn.getAttribute("data-f");
+        page = 1;
+        load();
+      });
+    });
+
+    C.el("searchForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      search = C.el("searchInput").value.trim();
+      page = 1;
+      load();
+    });
+
+    C.el("prevPage").addEventListener("click", function () {
+      page = Math.max(1, page - 1);
+      load();
+    });
+    C.el("nextPage").addEventListener("click", function () {
+      page += 1;
+      load();
+    });
+  })();
+  </script>
+</body>
+</html>
