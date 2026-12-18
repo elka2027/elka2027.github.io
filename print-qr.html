@@ -113,9 +113,10 @@
       display: flex;
       flex-direction: row;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 6mm;
-      padding: 0 10mm;
+      /* QR 3 см, левый край кода в 2 см от края листа */
+      padding: 0 10mm 0 20mm;
       border-bottom: 0.4pt dashed #cbd5d1;
       position: relative;
     }
@@ -123,9 +124,9 @@
     .cell.empty { visibility: hidden; }
 
     .cell img {
-      width: 40mm;
-      height: 40mm;
-      flex: 0 0 40mm;
+      width: 30mm;
+      height: 30mm;
+      flex: 0 0 30mm;
       image-rendering: pixelated;
     }
     .text {
@@ -183,8 +184,7 @@
     <h1>QR на оборот билетов</h1>
     <p>
       Билеты горизонтальные <strong>210×70&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
-      QR 4×4&nbsp;см с латиницей (<code>P-1-1</code>), чтобы Safari стабильно читал код;
-      на билете рядом остаётся кириллица из таблицы.
+      QR <strong>3×3&nbsp;см</strong>, отступ <strong>2&nbsp;см</strong> от левого края; в коде латиница (<code>P-1-1</code>).
       Если печатаете на оборот уже готовых листов: при перевороте через верх включите «Снизу вверх».
     </p>
     <div class="row">
@@ -250,7 +250,7 @@
       var payload = C.asciiCode(seat.code);
       return (
         '<div class="cell">' +
-        '<img alt="" width="151" height="151" src="' + qrDataUrl(payload) + '">' +
+        '<img alt="" width="113" height="113" src="' + qrDataUrl(payload) + '">' +
         '<div class="text">' +
         '<div class="code">' + seat.code + "</div>" +
         '<div class="meta">QR: ' + payload + (meta ? " · " + meta : "") + "</div>" +
@@ -285,7 +285,7 @@
         seats.length +
         " мест · " +
         totalPages +
-        " листов · билет 210×70 мм · QR 40×40 мм · листы " +
+        " листов · билет 210×70 мм · QR 30×30 мм · отступ слева 20 мм · листы " +
         from +
         "–" +
         to +
