@@ -58,6 +58,7 @@
     var lastAt = 0;
     var frameSkip = 0;
     var REUSE_MS = 5000;
+    var autoCloseTimer = 0;
 
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
@@ -234,16 +235,41 @@
       }
     }
 
+    function clearAutoClose() {
+      if (autoCloseTimer) {
+        clearTimeout(autoCloseTimer);
+        autoCloseTimer = 0;
+      }
+    }
+
+    function scheduleAutoClose(outcome) {
+      clearAutoClose();
+      // ок — коротко; повтор/ошибка — чуть дольше, чтобы успеть прочитать
+      var ms = outcome === "ok" ? 1400 : outcome === "reuse" ? 2200 : 2000;
+      autoCloseTimer = setTimeout(function () {
+        autoCloseTimer = 0;
+        var closeBtn = C.el("resultClose");
+        if (closeBtn) closeBtn.click();
+        else {
+          resultBox.hidden = true;
+          resultBox.innerHTML = "";
+          document.dispatchEvent(new CustomEvent("elka-check-closed"));
+        }
+      }, ms);
+    }
+
     async function runCheck(raw) {
       if (busy) return;
       busy = true;
       paused = true;
+      clearAutoClose();
       stage.classList.add("compact");
       try {
         var data = await C.checkCode(seatsByCode, raw);
         data.code = C.normalizeCode(raw);
         C.showResult(resultBox, data);
         resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        scheduleAutoClose(data.outcome);
       } catch (e) {
         C.showResult(resultBox, { outcome: "invalid", ticket: null, code: C.normalizeCode(raw) });
         if (String(e && e.message) === "script-needs-redeploy") {
@@ -254,9 +280,9 @@
             "Ошибка проверки. Если подключён скрипт — проверьте scriptUrl в config.js.";
         }
         modeBanner.className = "mode";
+        scheduleAutoClose("invalid");
       } finally {
         busy = false;
-        // пауза сканера до закрытия результата; тот же код ещё 5 с после закрытия
       }
     }
 
@@ -279,6 +305,7 @@
     });
 
     document.addEventListener("elka-check-closed", function () {
+      clearAutoClose();
       paused = false;
       stage.classList.remove("compact");
     });
