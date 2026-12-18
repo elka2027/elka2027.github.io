@@ -170,7 +170,13 @@
         resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (e) {
         C.showResult(resultBox, { outcome: "invalid", ticket: null, code: C.normalizeCode(raw) });
-        modeBanner.textContent = "Ошибка проверки. Если подключён скрипт — проверьте scriptUrl в config.js.";
+        if (String(e && e.message) === "script-needs-redeploy") {
+          modeBanner.textContent =
+            "Скрипт устарел: вставьте gas/CheckIn.gs и сделайте новую версию развёртывания (см. CHECK.md).";
+        } else {
+          modeBanner.textContent =
+            "Ошибка проверки. Если подключён скрипт — проверьте scriptUrl в config.js.";
+        }
         modeBanner.className = "mode";
       } finally {
         busy = false;

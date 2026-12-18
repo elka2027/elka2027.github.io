@@ -156,7 +156,10 @@
         C.el("nextPage").disabled = page >= pages;
       } catch (e) {
         modeBanner.className = "mode";
-        modeBanner.textContent = "Не удалось загрузить данные контроля.";
+        modeBanner.textContent =
+          String(e && e.message) === "script-needs-redeploy"
+            ? "Скрипт устарел: вставьте gas/CheckIn.gs и новую версию развёртывания (CHECK.md)."
+            : "Не удалось загрузить данные контроля.";
       }
     }
 
