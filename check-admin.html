@@ -200,7 +200,7 @@
 
     if (!unlocked()) {
       pinGate.hidden = false;
-      modeBanner.textContent = "Введите PIN из CHECK_CONFIG.adminPin";
+      modeBanner.textContent = "Введите PIN организатора";
       C.el("pinForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var pin = (C.CFG.adminPin || "").trim();
