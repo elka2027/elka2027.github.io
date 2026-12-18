@@ -89,14 +89,14 @@
       align-items: center;
     }
 
+    /* A4: 4 горизонтальных билета 210×70 мм столбиком */
     .sheet {
       width: 210mm;
       height: 297mm;
       background: #fff;
       box-shadow: 0 2px 16px rgba(0,0,0,0.08);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
+      display: flex;
+      flex-direction: column;
       page-break-after: always;
       break-after: page;
       position: relative;
@@ -107,40 +107,51 @@
     }
 
     .cell {
+      width: 210mm;
+      height: 70mm;
+      flex: 0 0 70mm;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      gap: 3mm;
-      padding: 8mm;
-      border-right: 0.4pt dashed #cbd5d1;
+      gap: 6mm;
+      padding: 0 10mm;
       border-bottom: 0.4pt dashed #cbd5d1;
       position: relative;
     }
-    .cell:nth-child(2n) { border-right: none; }
-    .cell:nth-child(n+3) { border-bottom: none; }
+    .cell:nth-child(4) { border-bottom: none; }
     .cell.empty { visibility: hidden; }
 
     .cell img {
       width: 40mm;
       height: 40mm;
+      flex: 0 0 40mm;
       image-rendering: pixelated;
+    }
+    .text {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5mm;
+      min-width: 0;
     }
     .code {
       font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
-      font-size: 12pt;
+      font-size: 14pt;
       font-weight: 700;
       letter-spacing: 0.02em;
     }
     .meta {
       font-size: 9pt;
       color: #4d5f5b;
-      text-align: center;
       line-height: 1.25;
+    }
+    .sheet-tail {
+      flex: 1 1 auto;
+      min-height: 0;
     }
     .page-mark {
       position: absolute;
-      bottom: 4mm;
+      bottom: 3mm;
       right: 5mm;
       font-size: 8pt;
       color: #9aa8a4;
@@ -171,9 +182,9 @@
   <div class="toolbar">
     <h1>QR на оборот билетов</h1>
     <p>
-      4 QR по 4×4 см на лист A4, порядок как в таблице «Места».
-      Для уже напечатанной лицевой стороны выберите зеркало под переворот бумаги —
-      тогда каждый QR попадёт на оборот своего билета.
+      Билеты горизонтальные <strong>210×70&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
+      QR 4×4&nbsp;см, порядок как в таблице «Места».
+      Если печатаете на оборот уже готовых листов: при перевороте через верх включите «Снизу вверх».
     </p>
     <div class="row">
       <label>С листа
@@ -182,11 +193,10 @@
       <label>По лист
         <input id="toPage" type="number" min="1" value="1">
       </label>
-      <label>Переворот при печати
+      <label>Порядок на обороте
         <select id="flip">
-          <option value="none">Без зеркала (как на лице)</option>
-          <option value="long" selected>По длинной стороне (влево-вправо)</option>
-          <option value="short">По короткой стороне (через верх)</option>
+          <option value="none" selected>Сверху вниз (как на лице)</option>
+          <option value="short">Снизу вверх (переворот через верх)</option>
         </select>
       </label>
       <button type="button" class="secondary" id="btnTrial">Пробный лист</button>
@@ -204,6 +214,7 @@
   <script>
   (function () {
     var C = window.ElkaCheck;
+    var PER_PAGE = 4;
     var seats = [];
     var statusEl = document.getElementById("status");
     var sheetsEl = document.getElementById("sheets");
@@ -212,13 +223,13 @@
     var flipEl = document.getElementById("flip");
 
     function pageCount() {
-      return Math.max(1, Math.ceil(seats.length / 4));
+      return Math.max(1, Math.ceil(seats.length / PER_PAGE));
     }
 
-    function rearrange(quad, flip) {
-      if (flip === "long") return [quad[1], quad[0], quad[3], quad[2]];
-      if (flip === "short") return [quad[2], quad[3], quad[0], quad[1]];
-      return quad.slice();
+    function rearrange(stack, flip) {
+      // stack: top → bottom
+      if (flip === "short") return stack.slice().reverse();
+      return stack.slice();
     }
 
     function qrDataUrl(text) {
@@ -238,9 +249,10 @@
       return (
         '<div class="cell">' +
         '<img alt="" width="151" height="151" src="' + qrDataUrl(seat.code) + '">' +
+        '<div class="text">' +
         '<div class="code">' + seat.code + "</div>" +
         (meta ? '<div class="meta">' + meta + "</div>" : "") +
-        "</div>"
+        "</div></div>"
       );
     }
 
@@ -254,20 +266,14 @@
       var flip = flipEl.value;
       var html = "";
       for (var p = from; p <= to; p++) {
-        var start = (p - 1) * 4;
-        var quad = [
-          seats[start] || null,
-          seats[start + 1] || null,
-          seats[start + 2] || null,
-          seats[start + 3] || null,
-        ];
-        var order = rearrange(quad, flip);
+        var start = (p - 1) * PER_PAGE;
+        var stack = [];
+        for (var i = 0; i < PER_PAGE; i++) stack.push(seats[start + i] || null);
+        var order = rearrange(stack, flip);
+        html += '<section class="sheet" aria-label="Лист ' + p + '">';
+        for (var j = 0; j < order.length; j++) html += cellHtml(order[j]);
         html +=
-          '<section class="sheet" aria-label="Лист ' + p + '">' +
-          cellHtml(order[0]) +
-          cellHtml(order[1]) +
-          cellHtml(order[2]) +
-          cellHtml(order[3]) +
+          '<div class="sheet-tail" aria-hidden="true"></div>' +
           '<div class="page-mark">' + p + " / " + totalPages + "</div>" +
           "</section>";
       }
@@ -277,15 +283,11 @@
         seats.length +
         " мест · " +
         totalPages +
-        " листов · показаны " +
+        " листов · билет 210×70 мм · QR 40×40 мм · листы " +
         from +
         "–" +
         to +
-        (flip === "none"
-          ? " · без зеркала"
-          : flip === "long"
-            ? " · зеркало по длинной стороне"
-            : " · зеркало по короткой стороне");
+        (flip === "short" ? " · снизу вверх" : " · сверху вниз");
     }
 
     async function boot() {
