@@ -37,8 +37,10 @@ function doPost(e) {
       result = { checked: checkedMap_() };
     } else if (action === "groupStats") {
       result = groupStats_();
-    } else if (action === "stats") {
+    } else     if (action === "stats") {
       result = { stats: getStats_() };
+    } else if (action === "reset") {
+      result = resetAllPasses_();
     } else {
       result = { error: "unknown_action" };
     }
@@ -56,7 +58,7 @@ function doGet(e) {
       return json_({
         ok: true,
         service: "elka2027-checkin",
-        actions: ["check", "list", "checkedMap", "groupStats", "stats"],
+        actions: ["check", "list", "checkedMap", "groupStats", "stats", "reset"],
       });
     }
     // GET удобнее для вызовов с сайта (меньше проблем с редиректами Apps Script)
@@ -82,10 +84,31 @@ function doGet(e) {
     if (action === "stats") {
       return json_({ stats: getStats_() });
     }
+    if (action === "reset") {
+      return json_(resetAllPasses_());
+    }
     return json_({ error: "unknown_action" });
   } catch (err) {
     return json_({ error: String(err && err.message ? err.message : err) });
   }
+}
+
+/** Сброс всех проходов: очищает лист «Контроль», «Места» не трогает.
+ *  Можно запустить вручную в редакторе: выбрать resetAllPasses → Выполнить.
+ */
+function resetAllPasses() {
+  return resetAllPasses_();
+}
+
+function resetAllPasses_() {
+  var sheet = ensureCheckSheet_();
+  var last = sheet.getLastRow();
+  var cleared = 0;
+  if (last > 1) {
+    cleared = last - 1;
+    sheet.getRange(2, 1, last, 5).clearContent();
+  }
+  return { ok: true, cleared: cleared, sheet: CHECK_SHEET_NAME };
 }
 
 function json_(obj) {

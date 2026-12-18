@@ -441,6 +441,7 @@
     checkCode: checkCode,
     listStatus: listStatus,
     groupStats: groupStats,
+    callScript: callScript,
     createDetector: createDetector,
     isSecureCameraContext: isSecureCameraContext,
     showResult: showResult,

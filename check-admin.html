@@ -25,6 +25,9 @@
 
     <div id="app" hidden>
       <div class="stats" id="stats"></div>
+      <div class="actions" style="margin-top:0.75rem">
+        <button type="button" class="secondary" id="btnReset">Сбросить все проходы</button>
+      </div>
       <h2 style="margin:1.2rem 0 0.5rem;font-size:1.05rem">По группам (Кому отдано)</h2>
       <div class="table-wrap" style="margin-bottom:1rem">
         <table>
@@ -168,6 +171,32 @@
       app.hidden = false;
       load();
     }
+
+    C.el("btnReset").addEventListener("click", async function () {
+      if (!confirm("Сбросить все проходы? Лист «Места» не изменится.")) return;
+      try {
+        if (!C.scriptUrl()) {
+          localStorage.removeItem("elka2027-checkin-v1");
+          modeBanner.textContent = "Локальный журнал очищен.";
+          modeBanner.className = "mode ok";
+          load();
+          return;
+        }
+        var data = await C.callScript({ action: "reset" });
+        modeBanner.textContent =
+          data && data.ok
+            ? "Проходы сброшены (" + (data.cleared || 0) + " записей)."
+            : "Не удалось сбросить: " + (data && data.error ? data.error : "ошибка");
+        modeBanner.className = data && data.ok ? "mode ok" : "mode";
+        load();
+      } catch (e) {
+        modeBanner.className = "mode";
+        modeBanner.textContent =
+          String(e && e.message) === "script-needs-redeploy"
+            ? "Обновите Apps Script (есть reset) и сделайте новую версию."
+            : "Не удалось сбросить проходы.";
+      }
+    });
 
     if (!unlocked()) {
       pinGate.hidden = false;
