@@ -57,6 +57,7 @@
     var lastValue = "";
     var lastAt = 0;
     var frameSkip = 0;
+    var REUSE_MS = 5000;
 
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
@@ -112,35 +113,42 @@
 
     function detectJsQR() {
       if (typeof jsQR !== "function" || !video.videoWidth) return null;
-      var maxW = 640;
-      var scale = Math.min(1, maxW / video.videoWidth);
-      var w = Math.max(1, Math.floor(video.videoWidth * scale));
-      var h = Math.max(1, Math.floor(video.videoHeight * scale));
-      if (scanCanvas.width !== w) scanCanvas.width = w;
-      if (scanCanvas.height !== h) scanCanvas.height = h;
-      scanCtx.drawImage(video, 0, 0, w, h);
-      var image = scanCtx.getImageData(0, 0, w, h);
-      var code = jsQR(image.data, w, h, { inversionAttempts: "dontInvert" });
+      var vw = video.videoWidth;
+      var vh = video.videoHeight;
+      // Только центр кадра (зона рамки) — быстрее и стабильнее на iPhone
+      var side = Math.min(vw, vh) * 0.72;
+      var sx = (vw - side) / 2;
+      var sy = (vh - side) / 2;
+      var out = 280;
+      if (scanCanvas.width !== out) {
+        scanCanvas.width = out;
+        scanCanvas.height = out;
+      }
+      scanCtx.drawImage(video, sx, sy, side, side, 0, 0, out, out);
+      var image = scanCtx.getImageData(0, 0, out, out);
+      var code = jsQR(image.data, out, out, { inversionAttempts: "dontInvert" });
       return code && code.data ? code.data : null;
     }
 
     async function scanLoop() {
-      if (paused || !stream || !video || video.readyState < 2) {
+      if (!stream) return;
+      if (paused || !video || video.readyState < 2) {
         raf = requestAnimationFrame(scanLoop);
         return;
       }
       try {
         var value = null;
         if (useJsQR) {
-          frameSkip = (frameSkip + 1) % 2;
+          // каждый 3-й кадр: меньше нагрузка, на iPhone заметно шустрее
+          frameSkip = (frameSkip + 1) % 3;
           if (frameSkip === 0) value = detectJsQR();
         } else if (detector) {
           var codes = await detector.detect(video);
           if (codes && codes.length && codes[0].rawValue) value = codes[0].rawValue;
         }
-        if (value) {
+        if (value && !busy) {
           var now = Date.now();
-          if (!(value === lastValue && now - lastAt < 2500)) {
+          if (!(value === lastValue && now - lastAt < REUSE_MS)) {
             lastValue = value;
             lastAt = now;
             if (navigator.vibrate) navigator.vibrate(40);
@@ -227,7 +235,7 @@
     }
 
     async function runCheck(raw) {
-      if (busy || paused) return;
+      if (busy) return;
       busy = true;
       paused = true;
       stage.classList.add("compact");
@@ -248,6 +256,7 @@
         modeBanner.className = "mode";
       } finally {
         busy = false;
+        // пауза сканера до закрытия результата; тот же код ещё 5 с после закрытия
       }
     }
 
