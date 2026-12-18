@@ -108,8 +108,8 @@
 
     .cell {
       width: 210mm;
-      height: 70mm;
-      flex: 0 0 70mm;
+      height: 73mm;
+      flex: 0 0 73mm;
       display: flex;
       flex-direction: row;
       align-items: center;
@@ -150,14 +150,6 @@
       flex: 1 1 auto;
       min-height: 0;
     }
-    .page-mark {
-      position: absolute;
-      bottom: 3mm;
-      right: 5mm;
-      font-size: 8pt;
-      color: #9aa8a4;
-    }
-
     @media print {
       html, body { background: #fff; }
       .toolbar { display: none !important; }
@@ -183,7 +175,7 @@
   <div class="toolbar">
     <h1>QR на оборот билетов</h1>
     <p>
-      Билеты горизонтальные <strong>210×70&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
+      Билеты горизонтальные <strong>210×73&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
       QR <strong>3×3&nbsp;см</strong>, отступ <strong>2&nbsp;см</strong> от левого края; в коде латиница (<code>P-1-1</code>).
       Если печатаете на оборот уже готовых листов: при перевороте через верх включите «Снизу вверх».
     </p>
@@ -274,10 +266,7 @@
         var order = rearrange(stack, flip);
         html += '<section class="sheet" aria-label="Лист ' + p + '">';
         for (var j = 0; j < order.length; j++) html += cellHtml(order[j]);
-        html +=
-          '<div class="sheet-tail" aria-hidden="true"></div>' +
-          '<div class="page-mark">' + p + " / " + totalPages + "</div>" +
-          "</section>";
+        html += '<div class="sheet-tail" aria-hidden="true"></div></section>';
       }
       sheetsEl.innerHTML = html;
       statusEl.className = "";
@@ -285,7 +274,7 @@
         seats.length +
         " мест · " +
         totalPages +
-        " листов · билет 210×70 мм · QR 30×30 мм · отступ слева 20 мм · листы " +
+        " листов · билет 210×73 мм · QR 30×30 мм · отступ слева 20 мм · листы " +
         from +
         "–" +
         to +
