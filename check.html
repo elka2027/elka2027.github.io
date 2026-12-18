@@ -18,14 +18,6 @@
     <div class="stage" id="stage">
       <video id="video" playsinline webkit-playsinline muted autoplay></video>
       <canvas id="scanCanvas" hidden aria-hidden="true"></canvas>
-      <div class="viewfinder" id="viewfinder" hidden>
-        <div class="frame">
-          <span class="corner tl"></span>
-          <span class="corner tr"></span>
-          <span class="corner bl"></span>
-          <span class="corner br"></span>
-        </div>
-      </div>
       <div class="overlay-msg" id="camMsg">Наведите камеру на QR билета</div>
     </div>
 
@@ -41,9 +33,9 @@
 
   </div>
 
-  <script src="config.js?v=3"></script>
-  <script src="lib/jsQR.js?v=3"></script>
-  <script src="check.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="lib/jsQR.js?v=4"></script>
+  <script src="check.js?v=4"></script>
   <script>
   (function () {
     var C = window.ElkaCheck;
@@ -63,7 +55,6 @@
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
     var video = C.el("video");
-    var viewfinder = C.el("viewfinder");
     var scanCanvas = C.el("scanCanvas");
     var scanCtx = scanCanvas.getContext("2d", { willReadFrequently: true });
     var camMsg = C.el("camMsg");
@@ -115,7 +106,6 @@
       video.srcObject = null;
       camMsg.hidden = false;
       camMsg.textContent = "Камера остановлена";
-      if (viewfinder) viewfinder.hidden = true;
       stage.classList.remove("live");
       btnCam.textContent = "Включить камеру";
     }
@@ -168,67 +158,55 @@
     }
 
     async function openCameraStream() {
-      var attempts = [
-        { audio: false, video: { facingMode: { ideal: "environment" } } },
-        { audio: false, video: { facingMode: "environment" } },
-        { audio: false, video: true }
-      ];
-      var lastErr = null;
-      for (var i = 0; i < attempts.length; i++) {
-        try {
-          return await navigator.mediaDevices.getUserMedia(attempts[i]);
-        } catch (err) {
-          lastErr = err;
-        }
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: "environment" },
+        });
+      } catch (e1) {
+        return navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
-      throw lastErr || new Error("camera");
     }
 
     async function startCam() {
-      camMsg.hidden = false;
-      camMsg.textContent = "Запрашиваем доступ к камере…";
       if (!C.isSecureCameraContext()) {
+        camMsg.hidden = false;
         camMsg.textContent = "Камера доступна только по HTTPS.";
         manualForm.classList.add("on");
         return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camMsg.hidden = false;
         camMsg.textContent = "Камера недоступна в этом браузере. Введите код вручную.";
         manualForm.classList.add("on");
         return;
       }
-      detector = await C.createDetector();
-      useJsQR = !detector && typeof jsQR === "function";
-      if (!detector && !useJsQR) {
+      // Детектор QR — без ожидания; на iPhone сразу jsQR
+      detector = null;
+      useJsQR = typeof jsQR === "function";
+      if ("BarcodeDetector" in window) {
+        C.createDetector().then(function (d) {
+          if (d) {
+            detector = d;
+            useJsQR = false;
+          }
+        });
+      }
+      if (!useJsQR && !("BarcodeDetector" in window)) {
+        camMsg.hidden = false;
         camMsg.textContent = "Библиотека QR не загрузилась. Обновите страницу или введите код вручную.";
         manualForm.classList.add("on");
         return;
       }
+      camMsg.hidden = true;
       try {
         stream = await openCameraStream();
         video.setAttribute("playsinline", "true");
         video.setAttribute("webkit-playsinline", "true");
         video.muted = true;
         video.srcObject = stream;
-        await video.play();
-        try {
-          var track = stream.getVideoTracks()[0];
-          if (track && track.getCapabilities) {
-            var caps = track.getCapabilities();
-            var adv = {};
-            if (caps.exposureMode && caps.exposureMode.indexOf("continuous") >= 0) {
-              adv.exposureMode = "continuous";
-            }
-            if (caps.exposureCompensation) {
-              adv.exposureCompensation = caps.exposureCompensation.max || 0;
-            }
-            if (Object.keys(adv).length) {
-              await track.applyConstraints({ advanced: [adv] });
-            }
-          }
-        } catch (exposeErr) {}
-        camMsg.hidden = true;
-        if (viewfinder) viewfinder.hidden = false;
+        var playPromise = video.play();
+        if (playPromise && playPromise.then) await playPromise;
         stage.classList.add("live");
         btnCam.textContent = "Остановить";
         lastValue = "";
@@ -236,7 +214,8 @@
         frameSkip = 0;
         scanLoop();
       } catch (e) {
-        camMsg.textContent = "Не удалось открыть камеру. Разрешите доступ в настройках Safari и попробуйте снова, либо введите код вручную.";
+        camMsg.hidden = false;
+        camMsg.textContent = "Разрешите доступ к камере в Safari и нажмите снова, либо введите код вручную.";
         manualForm.classList.add("on");
         stopCam();
       }
