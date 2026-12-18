@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Печать QR на оборот — Ёлка 2027</title>
+  <style>
+    :root {
+      --ink: #0b1a18;
+      --muted: #5a6e6a;
+      --line: #c5d4cf;
+      --panel: #f3f7f5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background: #e8eeeb;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 0.85rem 1rem 1rem;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.04);
+    }
+    .toolbar h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .toolbar p {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+      max-width: 48rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      align-items: end;
+      margin-top: 0.85rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input, select, button {
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.45rem;
+      border: 1px solid #b7c8c2;
+      background: #fff;
+      color: var(--ink);
+    }
+    input[type="number"] { width: 5.5rem; }
+    button.primary {
+      border-color: #0b2a28;
+      background: #0b2a28;
+      color: #e8f4f0;
+      cursor: pointer;
+      font-weight: 650;
+    }
+    button.secondary {
+      cursor: pointer;
+      background: var(--panel);
+    }
+    #status {
+      margin-top: 0.65rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    #status.err { color: #b42318; }
+
+    .sheets {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #fff;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      page-break-after: always;
+      break-after: page;
+      position: relative;
+    }
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3mm;
+      padding: 8mm;
+      border-right: 0.4pt dashed #cbd5d1;
+      border-bottom: 0.4pt dashed #cbd5d1;
+      position: relative;
+    }
+    .cell:nth-child(2n) { border-right: none; }
+    .cell:nth-child(n+3) { border-bottom: none; }
+    .cell.empty { visibility: hidden; }
+
+    .cell img {
+      width: 40mm;
+      height: 40mm;
+      image-rendering: pixelated;
+    }
+    .code {
+      font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+      font-size: 12pt;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .meta {
+      font-size: 9pt;
+      color: #4d5f5b;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .page-mark {
+      position: absolute;
+      bottom: 4mm;
+      right: 5mm;
+      font-size: 8pt;
+      color: #9aa8a4;
+    }
+
+    @media print {
+      html, body { background: #fff; }
+      .toolbar { display: none !important; }
+      .sheets {
+        padding: 0;
+        gap: 0;
+        align-items: stretch;
+      }
+      .sheet {
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        margin: 0;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1>QR на оборот билетов</h1>
+    <p>
+      4 QR по 4×4 см на лист A4, порядок как в таблице «Места».
+      Для уже напечатанной лицевой стороны выберите зеркало под переворот бумаги —
+      тогда каждый QR попадёт на оборот своего билета.
+    </p>
+    <div class="row">
+      <label>С листа
+        <input id="fromPage" type="number" min="1" value="1">
+      </label>
+      <label>По лист
+        <input id="toPage" type="number" min="1" value="1">
+      </label>
+      <label>Переворот при печати
+        <select id="flip">
+          <option value="none">Без зеркала (как на лице)</option>
+          <option value="long" selected>По длинной стороне (влево-вправо)</option>
+          <option value="short">По короткой стороне (через верх)</option>
+        </select>
+      </label>
+      <button type="button" class="secondary" id="btnPreview">Показать</button>
+      <button type="button" class="primary" id="btnPrint">Печать</button>
+    </div>
+    <div id="status">Загрузка мест…</div>
+  </div>
+
+  <div class="sheets" id="sheets"></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="check.js"></script>
+  <script>
+  (function () {
+    var C = window.ElkaCheck;
+    var seats = [];
+    var statusEl = document.getElementById("status");
+    var sheetsEl = document.getElementById("sheets");
+    var fromPage = document.getElementById("fromPage");
+    var toPage = document.getElementById("toPage");
+    var flipEl = document.getElementById("flip");
+
+    function pageCount() {
+      return Math.max(1, Math.ceil(seats.length / 4));
+    }
+
+    function rearrange(quad, flip) {
+      if (flip === "long") return [quad[1], quad[0], quad[3], quad[2]];
+      if (flip === "short") return [quad[2], quad[3], quad[0], quad[1]];
+      return quad.slice();
+    }
+
+    function qrDataUrl(text) {
+      var qr = qrcode(0, "M");
+      qr.addData(String(text));
+      qr.make();
+      return qr.createDataURL(6, 2);
+    }
+
+    function cellHtml(seat) {
+      if (!seat) return '<div class="cell empty"></div>';
+      var place = [];
+      if (seat.sector) place.push(seat.sector);
+      if (seat.row) place.push("ряд " + seat.row);
+      if (seat.seat) place.push("место " + seat.seat);
+      var meta = place.join(", ");
+      return (
+        '<div class="cell">' +
+        '<img alt="" width="151" height="151" src="' + qrDataUrl(seat.code) + '">' +
+        '<div class="code">' + seat.code + "</div>" +
+        (meta ? '<div class="meta">' + meta + "</div>" : "") +
+        "</div>"
+      );
+    }
+
+    function render() {
+      var totalPages = pageCount();
+      var from = Math.max(1, Number(fromPage.value) || 1);
+      var to = Math.max(from, Number(toPage.value) || from);
+      to = Math.min(to, totalPages);
+      fromPage.value = from;
+      toPage.value = to;
+      var flip = flipEl.value;
+      var html = "";
+      for (var p = from; p <= to; p++) {
+        var start = (p - 1) * 4;
+        var quad = [
+          seats[start] || null,
+          seats[start + 1] || null,
+          seats[start + 2] || null,
+          seats[start + 3] || null,
+        ];
+        var order = rearrange(quad, flip);
+        html +=
+          '<section class="sheet" aria-label="Лист ' + p + '">' +
+          cellHtml(order[0]) +
+          cellHtml(order[1]) +
+          cellHtml(order[2]) +
+          cellHtml(order[3]) +
+          '<div class="page-mark">' + p + " / " + totalPages + "</div>" +
+          "</section>";
+      }
+      sheetsEl.innerHTML = html;
+      statusEl.className = "";
+      statusEl.textContent =
+        seats.length +
+        " мест · " +
+        totalPages +
+        " листов · показаны " +
+        from +
+        "–" +
+        to +
+        (flip === "none"
+          ? " · без зеркала"
+          : flip === "long"
+            ? " · зеркало по длинной стороне"
+            : " · зеркало по короткой стороне");
+    }
+
+    async function boot() {
+      try {
+        seats = await C.loadSeats();
+        var pages = pageCount();
+        toPage.value = Math.min(pages, 2);
+        toPage.max = pages;
+        fromPage.max = pages;
+        statusEl.textContent = "Загружено " + seats.length + " мест (" + pages + " листов A4).";
+        render();
+      } catch (e) {
+        statusEl.className = "err";
+        statusEl.textContent = "Не удалось загрузить места: " + (e && e.message ? e.message : e);
+      }
+    }
+
+    document.getElementById("btnPreview").addEventListener("click", render);
+    document.getElementById("btnPrint").addEventListener("click", function () {
+      render();
+      window.print();
+    });
+    flipEl.addEventListener("change", render);
+    fromPage.addEventListener("change", render);
+    toPage.addEventListener("change", render);
+
+    boot();
+  })();
+  </script>
+</body>
+</html>
