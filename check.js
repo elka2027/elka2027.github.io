@@ -226,14 +226,90 @@
     };
   }
 
-  async function checkCode(seatsByCode, rawCode) {
+  // Кэш проходов с сервера — чтобы отвечать мгновенно, без ожидания Apps Script
+  var checkedCache = {};
+
+  async function refreshCheckedCache() {
+    if (!scriptUrl()) return checkedCache;
+    try {
+      var data = await callScript({ action: "checkedMap" });
+      if (data && data.checked && typeof data.checked === "object") {
+        checkedCache = data.checked;
+      }
+    } catch (e) {
+      /* оставляем прошлый кэш */
+    }
+    return checkedCache;
+  }
+
+  function rememberChecked(code, ticket) {
+    if (!code || !ticket) return;
+    checkedCache[code] = {
+      checkedAt: ticket.checkedAt || new Date().toISOString(),
+      attemptCount: Number(ticket.attemptCount || 1),
+    };
+  }
+
+  function checkOptimistic(seatsByCode, code) {
+    var seat = seatsByCode[code];
+    if (!seat) return { outcome: "invalid", ticket: null };
+    var prev = checkedCache[code];
+    if (prev && prev.checkedAt) {
+      var attempts = Number(prev.attemptCount || 1) + 1;
+      rememberChecked(code, {
+        checkedAt: prev.checkedAt,
+        attemptCount: attempts,
+      });
+      return {
+        outcome: "reuse",
+        ticket: Object.assign({}, seat, {
+          status: "used",
+          checkedAt: prev.checkedAt,
+          attemptCount: attempts,
+        }),
+      };
+    }
+    var now = new Date().toISOString();
+    rememberChecked(code, { checkedAt: now, attemptCount: 1 });
+    return {
+      outcome: "ok",
+      ticket: Object.assign({}, seat, {
+        status: "used",
+        checkedAt: now,
+        attemptCount: 1,
+      }),
+    };
+  }
+
+  async function checkCode(seatsByCode, rawCode, options) {
     var code = normalizeCode(rawCode);
     if (!code) return { outcome: "invalid", ticket: null };
-    if (scriptUrl()) {
-      var remote = await callScript({ action: "check", code: code });
-      return remote;
+    if (!scriptUrl()) return localCheck(seatsByCode, code);
+
+    options = options || {};
+    // Быстрый путь: ответ сразу из кэша, сервер — в фоне
+    if (options.fast !== false) {
+      var optimistic = checkOptimistic(seatsByCode, code);
+      callScript({ action: "check", code: code })
+        .then(function (remote) {
+          if (remote && remote.ticket) {
+            rememberChecked(normalizeCode(remote.ticket.code || code), remote.ticket);
+          }
+          if (typeof options.onSync === "function") {
+            options.onSync(remote, optimistic);
+          }
+        })
+        .catch(function () {
+          /* оптимистичный ответ уже показан */
+        });
+      return optimistic;
     }
-    return localCheck(seatsByCode, code);
+
+    var remote = await callScript({ action: "check", code: code });
+    if (remote && remote.ticket) {
+      rememberChecked(normalizeCode(remote.ticket.code || code), remote.ticket);
+    }
+    return remote;
   }
 
   async function listStatus(options) {
@@ -439,6 +515,7 @@
     asciiCode: asciiCode,
     loadSeats: loadSeats,
     checkCode: checkCode,
+    refreshCheckedCache: refreshCheckedCache,
     listStatus: listStatus,
     groupStats: groupStats,
     callScript: callScript,
