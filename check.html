@@ -41,9 +41,9 @@
 
   </div>
 
-  <script src="config.js"></script>
-  <script src="lib/jsQR.js"></script>
-  <script src="check.js"></script>
+  <script src="config.js?v=3"></script>
+  <script src="lib/jsQR.js?v=3"></script>
+  <script src="check.js?v=3"></script>
   <script>
   (function () {
     var C = window.ElkaCheck;
@@ -89,20 +89,21 @@
         var seats = await C.loadSeats();
         seatsByCode = {};
         seats.forEach(function (s) { seatsByCode[s.code] = s; });
-        if (C.scriptUrl()) {
-          await C.refreshCheckedCache();
-          // подтягиваем чужие проходы с других телефонов
-          setInterval(function () {
-            C.refreshCheckedCache();
-          }, 4000);
-        }
         modeBanner.textContent = C.scriptUrl()
           ? "Общий учёт · готов к проверке"
           : "Локальный режим · только этот телефон";
         modeBanner.className = C.scriptUrl() ? "mode ok" : "mode";
       } catch (e) {
         modeBanner.className = "mode";
-        modeBanner.textContent = "Не удалось загрузить лист «Места». Проверьте seatsSheetUrl / sheetUrl в config.js.";
+        modeBanner.textContent = "Не удалось загрузить лист «Места». Обновите страницу (лучше закрыть вкладку и открыть снова).";
+        return;
+      }
+      // Кэш проходов — отдельно, чтобы сбой скрипта не ломал загрузку мест
+      if (C.scriptUrl() && typeof C.refreshCheckedCache === "function") {
+        C.refreshCheckedCache().catch(function () {});
+        setInterval(function () {
+          C.refreshCheckedCache().catch(function () {});
+        }, 5000);
       }
     }
 
@@ -124,10 +125,10 @@
       var vw = video.videoWidth;
       var vh = video.videoHeight;
       // Центр кадра + малое разрешение = быстрее jsQR на iPhone
-      var side = Math.min(vw, vh) * 0.68;
+      var side = Math.min(vw, vh) * 0.72;
       var sx = (vw - side) / 2;
       var sy = (vh - side) / 2;
-      var out = 220;
+      var out = 280;
       if (scanCanvas.width !== out) {
         scanCanvas.width = out;
         scanCanvas.height = out;

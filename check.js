@@ -287,8 +287,8 @@
     if (!scriptUrl()) return localCheck(seatsByCode, code);
 
     options = options || {};
-    // Быстрый путь: ответ сразу из кэша, сервер — в фоне
-    if (options.fast !== false) {
+    // Быстрый путь: если место известно локально — ответ сразу, сервер в фоне
+    if (options.fast !== false && seatsByCode[code]) {
       var optimistic = checkOptimistic(seatsByCode, code);
       callScript({ action: "check", code: code })
         .then(function (remote) {
