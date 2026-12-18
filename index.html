@@ -426,13 +426,26 @@
   function loadChecked(){
     var url = (CHECKCFG.scriptUrl || "").trim();
     if(!url) return;
+    var apply = function(d){ checked = d && d.checked ? d.checked : {}; paint(); };
     fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + "action=checkedMap&_=" + Date.now(), {
       method: "GET",
       cache: "no-store"
     })
       .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function(d){ checked = d && d.checked ? d.checked : {}; paint(); })
-      .catch(function(e){ console.error("check status", e); });
+      .then(function(d){
+        if(d && d.ok === true && d.service && !d.checked) throw new Error("old-script-get");
+        apply(d);
+      })
+      .catch(function(){
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "checkedMap" })
+        })
+          .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(apply)
+          .catch(function(e){ console.error("check status", e); });
+      });
   }
   if(CFG.sheetUrl){
     load(); setInterval(load, (CFG.refreshSec || 60) * 1000);

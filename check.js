@@ -117,10 +117,11 @@
     return seats;
   }
 
-  async function callScript(payload) {
-    var url = scriptUrl();
-    if (!url) throw new Error("no-script");
-    // Apps Script надёжнее отвечает на GET (редиректы/доступ)
+  function isHealthOnly_(data) {
+    return !!(data && data.ok === true && data.service && data.actions && data.outcome == null && data.checked == null && data.stats == null && data.groups == null && data.tickets == null && !data.error);
+  }
+
+  async function callScriptGet_(url, payload) {
     var params = new URLSearchParams();
     Object.keys(payload || {}).forEach(function (key) {
       if (payload[key] !== undefined && payload[key] !== null) {
@@ -133,6 +134,34 @@
     });
     if (!response.ok) throw new Error("script-http-" + response.status);
     return response.json();
+  }
+
+  async function callScriptPost_(url, payload) {
+    var response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("script-http-" + response.status);
+    var text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch (err) {
+      throw new Error("script-not-json");
+    }
+  }
+
+  async function callScript(payload) {
+    var url = scriptUrl();
+    if (!url) throw new Error("no-script");
+    // Сначала GET (после обновления скрипта), иначе POST (старое развёртывание)
+    try {
+      var viaGet = await callScriptGet_(url, payload);
+      if (!isHealthOnly_(viaGet)) return viaGet;
+    } catch (err) {
+      /* fall through to POST */
+    }
+    return callScriptPost_(url, payload);
   }
 
   function localCheck(seatsByCode, code) {
