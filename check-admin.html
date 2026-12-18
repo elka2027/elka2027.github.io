@@ -200,15 +200,18 @@
 
     if (!unlocked()) {
       pinGate.hidden = false;
-      modeBanner.textContent = "Введите PIN организатора";
+      modeBanner.hidden = true;
       C.el("pinForm").addEventListener("submit", function (e) {
         e.preventDefault();
         var pin = (C.CFG.adminPin || "").trim();
         if (C.el("pinInput").value === pin) {
           sessionStorage.setItem("elka-check-admin", pin);
+          modeBanner.hidden = false;
           openApp();
         } else {
-          modeBanner.textContent = "Неверный PIN";
+          modeBanner.hidden = false;
+          modeBanner.textContent = "Неверный код";
+          modeBanner.className = "mode";
         }
       });
     } else {
