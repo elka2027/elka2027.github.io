@@ -189,6 +189,7 @@
           <option value="short">По короткой стороне (через верх)</option>
         </select>
       </label>
+      <button type="button" class="secondary" id="btnTrial">Пробный лист</button>
       <button type="button" class="secondary" id="btnPreview">Показать</button>
       <button type="button" class="primary" id="btnPrint">Печать</button>
     </div>
@@ -291,10 +292,11 @@
       try {
         seats = await C.loadSeats();
         var pages = pageCount();
-        toPage.value = Math.min(pages, 2);
+        fromPage.value = 1;
+        toPage.value = 1;
         toPage.max = pages;
         fromPage.max = pages;
-        statusEl.textContent = "Загружено " + seats.length + " мест (" + pages + " листов A4).";
+        statusEl.textContent = "Загружено " + seats.length + " мест (" + pages + " листов A4). Пробный: лист 1.";
         render();
       } catch (e) {
         statusEl.className = "err";
@@ -302,6 +304,16 @@
       }
     }
 
+    function showTrial() {
+      fromPage.value = 1;
+      toPage.value = 1;
+      render();
+    }
+
+    document.getElementById("btnTrial").addEventListener("click", function () {
+      showTrial();
+      window.print();
+    });
     document.getElementById("btnPreview").addEventListener("click", render);
     document.getElementById("btnPrint").addEventListener("click", function () {
       render();
