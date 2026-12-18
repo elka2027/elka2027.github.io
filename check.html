@@ -10,8 +10,8 @@
 <body>
   <div class="wrap">
     <h1 class="brand">Сверка</h1>
-    <p class="lead">Проверка билетов на входе. Зелёная галочка — проход, жёлтый знак — повторная попытка.</p>
-    <div class="mode" id="modeBanner">Загрузка списка мест…</div>
+    <p class="lead">Наведите камеру на QR или введите код. Зелёное — проход, жёлтое — уже проходил.</p>
+    <div class="mode" id="modeBanner">Загрузка…</div>
 
     <div id="resultBox" class="result" hidden></div>
 
@@ -40,7 +40,6 @@
       <button type="submit" class="primary">Найти</button>
     </form>
 
-    <p class="hint">Коды совпадают с местами на схеме зала. Список мест и группы продаж не меняются.</p>
   </div>
 
   <script src="config.js"></script>
@@ -83,9 +82,9 @@
         var seats = await C.loadSeats();
         seatsByCode = {};
         seats.forEach(function (s) { seatsByCode[s.code] = s; });
-        modeBanner.textContent = (C.scriptUrl()
-          ? "Общий учёт · "
-          : "Локальный режим · ") + seats.length + " мест из таблицы. Распределение групп не затрагивается.";
+        modeBanner.textContent = C.scriptUrl()
+          ? "Общий учёт · готов к проверке"
+          : "Локальный режим · только этот телефон";
         modeBanner.className = C.scriptUrl() ? "mode ok" : "mode";
       } catch (e) {
         modeBanner.className = "mode";
