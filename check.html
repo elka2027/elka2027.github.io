@@ -18,14 +18,12 @@
     <div class="stage" id="stage">
       <video id="video" playsinline webkit-playsinline muted autoplay></video>
       <canvas id="scanCanvas" hidden aria-hidden="true"></canvas>
-      <div class="veil"></div>
-      <div class="viewfinder">
+      <div class="viewfinder" id="viewfinder" hidden>
         <div class="frame">
           <span class="corner tl"></span>
           <span class="corner tr"></span>
           <span class="corner bl"></span>
           <span class="corner br"></span>
-          <div class="scanline"></div>
         </div>
       </div>
       <div class="overlay-msg" id="camMsg">Наведите камеру на QR билета</div>
@@ -63,6 +61,7 @@
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
     var video = C.el("video");
+    var viewfinder = C.el("viewfinder");
     var scanCanvas = C.el("scanCanvas");
     var scanCtx = scanCanvas.getContext("2d", { willReadFrequently: true });
     var camMsg = C.el("camMsg");
@@ -106,6 +105,8 @@
       video.srcObject = null;
       camMsg.hidden = false;
       camMsg.textContent = "Камера остановлена";
+      if (viewfinder) viewfinder.hidden = true;
+      stage.classList.remove("live");
       btnCam.textContent = "Включить камеру";
     }
 
@@ -194,7 +195,25 @@
         video.muted = true;
         video.srcObject = stream;
         await video.play();
+        try {
+          var track = stream.getVideoTracks()[0];
+          if (track && track.getCapabilities) {
+            var caps = track.getCapabilities();
+            var adv = {};
+            if (caps.exposureMode && caps.exposureMode.indexOf("continuous") >= 0) {
+              adv.exposureMode = "continuous";
+            }
+            if (caps.exposureCompensation) {
+              adv.exposureCompensation = caps.exposureCompensation.max || 0;
+            }
+            if (Object.keys(adv).length) {
+              await track.applyConstraints({ advanced: [adv] });
+            }
+          }
+        } catch (exposeErr) {}
         camMsg.hidden = true;
+        if (viewfinder) viewfinder.hidden = false;
+        stage.classList.add("live");
         btnCam.textContent = "Остановить";
         lastValue = "";
         lastAt = 0;
