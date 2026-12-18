@@ -426,10 +426,9 @@
   function loadChecked(){
     var url = (CHECKCFG.scriptUrl || "").trim();
     if(!url) return;
-    fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "checkedMap" })
+    fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + "action=checkedMap&_=" + Date.now(), {
+      method: "GET",
+      cache: "no-store"
     })
       .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function(d){ checked = d && d.checked ? d.checked : {}; paint(); })

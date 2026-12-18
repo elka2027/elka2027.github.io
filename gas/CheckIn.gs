@@ -48,12 +48,44 @@ function doPost(e) {
   }
 }
 
-function doGet() {
-  return json_({
-    ok: true,
-    service: "elka2027-checkin",
-    actions: ["check", "list", "checkedMap", "groupStats", "stats"],
-  });
+function doGet(e) {
+  try {
+    var p = (e && e.parameter) || {};
+    var action = String(p.action || "");
+    if (!action) {
+      return json_({
+        ok: true,
+        service: "elka2027-checkin",
+        actions: ["check", "list", "checkedMap", "groupStats", "stats"],
+      });
+    }
+    // GET удобнее для вызовов с сайта (меньше проблем с редиректами Apps Script)
+    if (action === "check") {
+      return json_(checkTicket_(String(p.code || "")));
+    }
+    if (action === "list") {
+      return json_(
+        listTickets_({
+          filter: String(p.filter || "all"),
+          search: String(p.search || ""),
+          page: Number(p.page || 1),
+          pageSize: Number(p.pageSize || 50),
+        })
+      );
+    }
+    if (action === "checkedMap") {
+      return json_({ checked: checkedMap_() });
+    }
+    if (action === "groupStats") {
+      return json_(groupStats_());
+    }
+    if (action === "stats") {
+      return json_({ stats: getStats_() });
+    }
+    return json_({ error: "unknown_action" });
+  } catch (err) {
+    return json_({ error: String(err && err.message ? err.message : err) });
+  }
 }
 
 function json_(obj) {

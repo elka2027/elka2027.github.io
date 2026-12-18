@@ -120,11 +120,16 @@
   async function callScript(payload) {
     var url = scriptUrl();
     if (!url) throw new Error("no-script");
-    var response = await fetch(url, {
-      method: "POST",
-      // text/plain — без CORS preflight к Apps Script
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
+    // Apps Script надёжнее отвечает на GET (редиректы/доступ)
+    var params = new URLSearchParams();
+    Object.keys(payload || {}).forEach(function (key) {
+      if (payload[key] !== undefined && payload[key] !== null) {
+        params.set(key, String(payload[key]));
+      }
+    });
+    var response = await fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + params.toString(), {
+      method: "GET",
+      cache: "no-store",
     });
     if (!response.ok) throw new Error("script-http-" + response.status);
     return response.json();
