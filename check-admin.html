@@ -25,6 +25,20 @@
 
     <div id="app" hidden>
       <div class="stats" id="stats"></div>
+      <h2 style="margin:1.2rem 0 0.5rem;font-size:1.05rem">По группам (Кому отдано)</h2>
+      <div class="table-wrap" style="margin-bottom:1rem">
+        <table>
+          <thead>
+            <tr>
+              <th>Группа</th>
+              <th>Роздано</th>
+              <th>Прошло</th>
+              <th>Осталось</th>
+            </tr>
+          </thead>
+          <tbody id="groupsBody"></tbody>
+        </table>
+      </div>
       <div class="filters" id="filters">
         <button type="button" data-f="all" class="secondary on">Все</button>
         <button type="button" data-f="unused" class="secondary">Не прошли</button>
@@ -73,6 +87,7 @@
     var pinGate = C.el("pinGate");
     var app = C.el("app");
     var stats = C.el("stats");
+    var groupsBody = C.el("groupsBody");
     var tbody = C.el("tbody");
     var pageInfo = C.el("pageInfo");
 
@@ -118,6 +133,14 @@
           pageSize: pageSize,
         });
         renderStats(data.stats);
+        var groups = data.groups || [];
+        groupsBody.innerHTML = groups.length
+          ? groups.map(function (g) {
+              return "<tr><td>" + g.group + "</td><td>" + g.assigned +
+                "</td><td style=\"color:var(--ok);font-weight:700\">" + g.passed +
+                "</td><td>" + g.left + "</td></tr>";
+            }).join("")
+          : "<tr><td colspan=\"4\" style=\"text-align:center;color:var(--muted)\">Нет групп в «Кому отдано»</td></tr>";
         tbody.innerHTML = data.tickets.map(function (row) {
           var place = C.formatPlace(row);
           return "<tr><td style=\"font-family:ui-monospace,monospace\">" + row.code +

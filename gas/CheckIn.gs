@@ -1,17 +1,16 @@
 /**
- * Проверка билетов Ёлка 2027
- * -------------------------------------------------
- * ВАЖНО: этот скрипт НЕ меняет лист «Места» и не трогает
- * колонки распределения (Кому отдано / Цвет / Примечание).
- * Пишет только в отдельный лист «Контроль».
+ * Проверка билетов Ёлка 2027 — общий учёт для контролёров
+ * ---------------------------------------------------------
+ * ВАЖНО: НЕ меняет лист «Места» и колонки распределения
+ * (Кому отдано / Цвет / Примечание). Пишет только в «Контроль».
  *
  * Установка:
- * 1. Откройте таблицу мест → Расширения → Apps Script
- * 2. Вставьте этот файл целиком
+ * 1. Таблица мест → Расширения → Apps Script
+ * 2. Вставьте этот код
  * 3. Развернуть → Новое развёртывание → Веб-приложение
- *    - Выполнять от имени: меня
- *    - У кого есть доступ: все
- * 4. Скопируйте URL …/exec в config.js → CHECK_CONFIG.scriptUrl
+ *    - от имени: меня
+ *    - доступ: все
+ * 4. URL …/exec → config.js → CHECK_CONFIG.scriptUrl
  */
 
 var SEATS_SHEET_NAME = "Места";
@@ -34,6 +33,10 @@ function doPost(e) {
         page: Number(body.page || 1),
         pageSize: Number(body.pageSize || 50),
       });
+    } else if (action === "checkedMap") {
+      result = { checked: checkedMap_() };
+    } else if (action === "groupStats") {
+      result = groupStats_();
     } else if (action === "stats") {
       result = { stats: getStats_() };
     } else {
@@ -49,7 +52,7 @@ function doGet() {
   return json_({
     ok: true,
     service: "elka2027-checkin",
-    hint: "POST JSON {action:'check'|'list', ...}",
+    actions: ["check", "list", "checkedMap", "groupStats", "stats"],
   });
 }
 
@@ -74,10 +77,7 @@ function getSpreadsheet_() {
 function readSeats_() {
   var ss = getSpreadsheet_();
   var sheet = ss.getSheetByName(SEATS_SHEET_NAME);
-  if (!sheet) {
-    // запасной вариант: первый лист, если имя другое
-    sheet = ss.getSheets()[0];
-  }
+  if (!sheet) sheet = ss.getSheets()[0];
   var values = sheet.getDataRange().getDisplayValues();
   if (!values.length) return [];
   var header = values[0].map(function (h) {
@@ -142,6 +142,21 @@ function readCheckMap_() {
   return { sheet: sheet, map: map };
 }
 
+function checkedMap_() {
+  var check = readCheckMap_().map;
+  var out = {};
+  Object.keys(check).forEach(function (code) {
+    var st = check[code];
+    if (st.status === "used") {
+      out[code] = {
+        checkedAt: st.checkedAt || null,
+        attemptCount: Number(st.attemptCount || 0),
+      };
+    }
+  });
+  return out;
+}
+
 function checkTicket_(rawCode) {
   var code = normalizeCode_(rawCode);
   if (!code) return { outcome: "invalid", ticket: null };
@@ -179,17 +194,7 @@ function checkTicket_(rawCode) {
       }
       return {
         outcome: "ok",
-        ticket: {
-          code: seat.code,
-          sector: seat.sector,
-          row: seat.row,
-          seat: seat.seat,
-          owner: seat.owner,
-          note: seat.note,
-          status: "used",
-          checkedAt: iso,
-          attemptCount: 1,
-        },
+        ticket: ticketPayload_(seat, "used", iso, 1),
       };
     }
 
@@ -197,21 +202,25 @@ function checkTicket_(rawCode) {
     sheet.getRange(prev.row, 4, 1, 2).setValues([[attempts, iso]]);
     return {
       outcome: "reuse",
-      ticket: {
-        code: seat.code,
-        sector: seat.sector,
-        row: seat.row,
-        seat: seat.seat,
-        owner: seat.owner,
-        note: seat.note,
-        status: "used",
-        checkedAt: prev.checkedAt || iso,
-        attemptCount: attempts,
-      },
+      ticket: ticketPayload_(seat, "used", prev.checkedAt || iso, attempts),
     };
   } finally {
     lock.releaseLock();
   }
+}
+
+function ticketPayload_(seat, status, checkedAt, attemptCount) {
+  return {
+    code: seat.code,
+    sector: seat.sector,
+    row: seat.row,
+    seat: seat.seat,
+    owner: seat.owner,
+    note: seat.note,
+    status: status,
+    checkedAt: checkedAt,
+    attemptCount: attemptCount,
+  };
 }
 
 function getStats_() {
@@ -233,6 +242,45 @@ function getStats_() {
     unused: unused,
     used: used,
     repeats: repeats,
+  };
+}
+
+function groupStats_() {
+  var seats = readSeats_();
+  var check = readCheckMap_().map;
+  var groups = {};
+  var free = 0;
+  var freePassed = 0;
+
+  seats.forEach(function (seat) {
+    var passed = !!(check[seat.code] && check[seat.code].status === "used");
+    var name = seat.owner || "";
+    if (!name) {
+      free++;
+      if (passed) freePassed++;
+      return;
+    }
+    if (!groups[name]) {
+      groups[name] = { group: name, assigned: 0, passed: 0, left: 0 };
+    }
+    groups[name].assigned++;
+    if (passed) groups[name].passed++;
+  });
+
+  var list = Object.keys(groups)
+    .map(function (k) {
+      var g = groups[k];
+      g.left = g.assigned - g.passed;
+      return g;
+    })
+    .sort(function (a, b) {
+      return b.assigned - a.assigned || a.group.localeCompare(b.group, "ru");
+    });
+
+  return {
+    groups: list,
+    free: { assigned: free, passed: freePassed, left: free - freePassed },
+    stats: getStats_(),
   };
 }
 
@@ -279,6 +327,7 @@ function listTickets_(options) {
     tickets: filtered.slice(start, start + pageSize),
     total: filtered.length,
     stats: getStats_(),
+    groups: groupStats_().groups,
     mode: "script",
   };
 }

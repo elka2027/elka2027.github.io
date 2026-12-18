@@ -220,12 +220,40 @@
         return r.attemptCount > 1;
       }).length,
     };
+    var groupsMap = {};
+    rows.forEach(function (row) {
+      var name = row.owner || "";
+      if (!name) return;
+      if (!groupsMap[name]) {
+        groupsMap[name] = { group: name, assigned: 0, passed: 0, left: 0 };
+      }
+      groupsMap[name].assigned++;
+      if (row.status === "used") groupsMap[name].passed++;
+    });
+    var groups = Object.keys(groupsMap)
+      .map(function (k) {
+        var g = groupsMap[k];
+        g.left = g.assigned - g.passed;
+        return g;
+      })
+      .sort(function (a, b) {
+        return b.assigned - a.assigned || a.group.localeCompare(b.group, "ru");
+      });
     return {
       tickets: filtered.slice(start, start + pageSize),
       total: filtered.length,
       stats: stats,
+      groups: groups,
       mode: "local",
     };
+  }
+
+  async function groupStats(seats) {
+    if (scriptUrl()) {
+      return callScript({ action: "groupStats" });
+    }
+    var data = await listStatus({ seats: seats, page: 1, pageSize: 50 });
+    return { groups: data.groups || [], stats: data.stats, free: null };
   }
 
   function isSecureCameraContext() {
@@ -343,6 +371,7 @@
     loadSeats: loadSeats,
     checkCode: checkCode,
     listStatus: listStatus,
+    groupStats: groupStats,
     createDetector: createDetector,
     isSecureCameraContext: isSecureCameraContext,
     showResult: showResult,
