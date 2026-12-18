@@ -44,7 +44,7 @@
   </div>
 
   <script src="config.js"></script>
-  <script src="vendor/jsQR.js"></script>
+  <script src="lib/jsQR.js"></script>
   <script src="check.js"></script>
   <script>
   (function () {
@@ -183,7 +183,7 @@
       detector = await C.createDetector();
       useJsQR = !detector && typeof jsQR === "function";
       if (!detector && !useJsQR) {
-        camMsg.textContent = "Не удалось подключить чтение QR. Введите код вручную.";
+        camMsg.textContent = "Библиотека QR не загрузилась. Обновите страницу или введите код вручную.";
         manualForm.classList.add("on");
         return;
       }
