@@ -33,9 +33,9 @@
 
   </div>
 
-  <script src="config.js?v=4"></script>
-  <script src="lib/jsQR.js?v=4"></script>
-  <script src="check.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="lib/jsQR.js?v=5"></script>
+  <script src="check.js?v=5"></script>
   <script>
   (function () {
     var C = window.ElkaCheck;
@@ -51,6 +51,47 @@
     var frameSkip = 0;
     var REUSE_MS = 5000;
     var autoCloseTimer = 0;
+    var audioCtx = null;
+
+    function ensureAudio() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function beep(freq, duration, type, gainValue) {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      gain.gain.value = gainValue == null ? 0.08 : gainValue;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      var now = ctx.currentTime;
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playOutcomeSound(outcome) {
+      if (outcome === "ok") {
+        beep(880, 0.09, "sine", 0.09);
+        setTimeout(function () { beep(1175, 0.12, "sine", 0.08); }, 90);
+      } else if (outcome === "reuse") {
+        beep(420, 0.18, "triangle", 0.07);
+      } else {
+        beep(220, 0.22, "square", 0.05);
+      }
+    }
 
     var modeBanner = C.el("modeBanner");
     var stage = C.el("stage");
@@ -254,9 +295,11 @@
         var data = await C.checkCode(seatsByCode, raw, { fast: true });
         data.code = C.normalizeCode(raw);
         C.showResult(resultBox, data);
+        playOutcomeSound(data.outcome);
         scheduleAutoClose(data.outcome);
       } catch (e) {
         C.showResult(resultBox, { outcome: "invalid", ticket: null, code: C.normalizeCode(raw) });
+        playOutcomeSound("invalid");
         if (String(e && e.message) === "script-needs-redeploy") {
           modeBanner.textContent =
             "Скрипт устарел: вставьте gas/CheckIn.gs и сделайте новую версию развёртывания (см. CHECK.md).";
@@ -272,11 +315,13 @@
     }
 
     btnCam.addEventListener("click", function () {
+      ensureAudio(); // Safari разрешает звук только после жеста
       if (stream) stopCam();
       else startCam();
     });
 
     btnManual.addEventListener("click", function () {
+      ensureAudio();
       manualForm.classList.toggle("on");
       if (manualForm.classList.contains("on")) manualInput.focus();
     });
