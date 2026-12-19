@@ -107,7 +107,7 @@
     function setMode() {
       if (C.scriptUrl()) {
         modeBanner.className = "mode ok";
-        modeBanner.textContent = "Общий учёт включён: статусы прохода видны на всех телефонах.";
+        modeBanner.textContent = "Контроль билетов";
       } else {
         modeBanner.className = "mode";
         modeBanner.textContent = "Локальный режим: статусы только на этом телефоне. Для общего учёта подключите скрипт — см. CHECK.md.";
@@ -121,7 +121,7 @@
         seatsByCode = {};
         seats.forEach(function (s) { seatsByCode[s.code] = s; });
         modeBanner.textContent = C.scriptUrl()
-          ? "Общий учёт · готов к проверке"
+          ? "Контроль билетов"
           : "Локальный режим · только этот телефон";
         modeBanner.className = C.scriptUrl() ? "mode ok" : "mode";
       } catch (e) {
