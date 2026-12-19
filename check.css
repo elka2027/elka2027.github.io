@@ -26,7 +26,7 @@ body { min-height: 100dvh; }
 .wrap {
   max-width: 28rem;
   margin: 0 auto;
-  padding: 1.25rem 1rem 2rem;
+  padding: 0.75rem 0.65rem 1.25rem;
 }
 
 .brand {
@@ -66,18 +66,20 @@ body { min-height: 100dvh; }
 
 .stage {
   position: relative;
-  margin-top: 1rem;
-  aspect-ratio: 3 / 4;
-  max-height: min(52dvh, 480px);
+  margin-top: 0.75rem;
+  width: 100%;
+  /* квадрат на всю ширину кнопок, по центру колонки */
+  aspect-ratio: 1 / 1;
+  max-height: min(72dvh, calc(100vw - 1.3rem));
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: 0.85rem;
   background: #0a2422;
   box-shadow: inset 0 0 0 1px rgba(232, 244, 240, 0.1);
 }
 
 .stage.compact {
-  aspect-ratio: 16 / 10;
-  max-height: min(28dvh, 220px);
+  aspect-ratio: 1 / 1;
+  max-height: min(72dvh, calc(100vw - 1.3rem));
 }
 
 .stage video {
@@ -204,11 +206,16 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 
 .result {
-  margin-top: 1rem;
-  border-radius: 1rem;
-  padding: 0.4rem 1rem 1rem;
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 4;
+  margin: 0;
+  border-radius: 0.9rem;
+  padding: 0.35rem 0.85rem 0.85rem;
   border: 1px solid rgba(232, 244, 240, 0.14);
-  background: rgba(15, 51, 49, 0.92);
+  background: rgba(15, 51, 49, 0.94);
   text-align: center;
   animation: pop 0.32s ease both;
 }

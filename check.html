@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#0b2a28">
   <title>Проверка билетов — Ёлка 2027</title>
-  <link rel="stylesheet" href="check.css">
+  <link rel="stylesheet" href="check.css?v=6">
 </head>
 <body>
   <div class="wrap">
@@ -13,12 +13,11 @@
     <p class="lead">Наведите камеру на QR или введите код. Зелёное — проход, жёлтое — уже проходил.</p>
     <div class="mode" id="modeBanner">Загрузка…</div>
 
-    <div id="resultBox" class="result" hidden></div>
-
     <div class="stage" id="stage">
       <video id="video" playsinline webkit-playsinline muted autoplay></video>
       <canvas id="scanCanvas" hidden aria-hidden="true"></canvas>
       <div class="overlay-msg" id="camMsg">Наведите камеру на QR билета</div>
+      <div id="resultBox" class="result" hidden></div>
     </div>
 
     <div class="actions">
