@@ -230,13 +230,16 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 .countdown {
   position: absolute;
-  inset: 0;
+  top: 0.15rem;
+  left: 0;
+  right: 0;
   display: grid;
-  place-items: center;
+  place-items: start center;
   pointer-events: none;
-  font-size: 5.5rem;
+  font-size: 3.4rem;
   font-weight: 800;
-  color: rgba(232, 244, 240, 0.22);
+  line-height: 1;
+  color: rgba(232, 244, 240, 0.28);
   letter-spacing: -0.04em;
   z-index: 0;
 }
