@@ -31,7 +31,7 @@ body { min-height: 100dvh; }
 
 .brand {
   margin: 0;
-  font-size: clamp(1.2rem, 5.4vw, 1.75rem);
+  font-size: clamp(1.05rem, 4.6vw, 1.45rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   white-space: nowrap;
