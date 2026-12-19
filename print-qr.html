@@ -89,7 +89,7 @@
       align-items: center;
     }
 
-    /* A4: 4 горизонтальных билета 210×70 мм столбиком */
+    /* A4: 4 горизонтальных билета 210×74 мм столбиком */
     .sheet {
       width: 210mm;
       height: 297mm;
@@ -108,8 +108,8 @@
 
     .cell {
       width: 210mm;
-      height: 73mm;
-      flex: 0 0 73mm;
+      height: 74mm;
+      flex: 0 0 74mm;
       display: flex;
       flex-direction: row;
       align-items: center;
@@ -117,10 +117,8 @@
       gap: 6mm;
       /* QR 3 см, левый край кода в 2 см от края листа */
       padding: 0 10mm 0 20mm;
-      border-bottom: 0.4pt dashed #cbd5d1;
       position: relative;
     }
-    .cell:nth-child(4) { border-bottom: none; }
     .cell.empty { visibility: hidden; }
 
     .cell img {
@@ -181,7 +179,7 @@
   <div class="toolbar">
     <h1>QR на оборот билетов</h1>
     <p>
-      Билеты горизонтальные <strong>210×73&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
+      Билеты горизонтальные <strong>210×74&nbsp;мм</strong> — на A4 четыре штуки друг под другом.
       QR <strong>3×3&nbsp;см</strong>, отступ <strong>2&nbsp;см</strong> от левого края; в коде латиница (<code>P-1-1</code>).
       Если печатаете на оборот уже готовых листов: при перевороте через верх включите «Снизу вверх».
     </p>
@@ -281,7 +279,7 @@
         seats.length +
         " мест · " +
         totalPages +
-        " листов · билет 210×73 мм · QR 30×30 мм · отступ слева 20 мм · листы " +
+        " листов · билет 210×74 мм · QR 30×30 мм · отступ слева 20 мм · листы " +
         from +
         "–" +
         to +
