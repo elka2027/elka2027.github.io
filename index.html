@@ -468,6 +468,9 @@
     setInterval(loadChecked, Math.max(15, (CFG.refreshSec || 60)) * 1000);
   }
 
+  // Полное обновление страницы раз в 15 минут
+  setInterval(function(){ location.reload(); }, 15 * 60 * 1000);
+
   // сворачивание панели «Кому отдано»
   var mainEl = document.getElementById("main"), btnL = document.getElementById("btnLegend");
   function setCollapsed(c, save){
