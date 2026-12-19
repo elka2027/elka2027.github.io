@@ -237,7 +237,7 @@ button:disabled { opacity: 0.55; cursor: default; }
   display: grid;
   place-items: start center;
   pointer-events: none;
-  font-size: 3.6rem;
+  font-size: 7.2rem;
   font-weight: 800;
   line-height: 1;
   color: rgba(255, 255, 255, 0.42);
