@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ссылка для контролёров — Епархиальная елка</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #0b2a28;
+      color: #e8f4f0;
+      text-align: center;
+      padding: 1.25rem;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.35rem; }
+    p { margin: 0.35rem 0; color: #9bb8b2; }
+    img {
+      width: min(78vw, 320px);
+      height: auto;
+      margin: 1rem 0;
+      background: #fff;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    a { color: #d4f06a; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div>
+    <h1>Вход для контролёров</h1>
+    <p>Наведите камеру телефона на QR</p>
+    <img id="qr" alt="QR ссылки на проверку билетов">
+    <p><a href="https://elka2027.github.io/check.html">https://elka2027.github.io/check.html</a></p>
+  </div>
+  <script src="lib/qrcode.js"></script>
+  <script>
+    var qr = qrcode(0, "M");
+    qr.addData("https://elka2027.github.io/check.html");
+    qr.make();
+    document.getElementById("qr").src = qr.createDataURL(8, 2);
+  </script>
+</body>
+</html>
