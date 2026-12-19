@@ -245,7 +245,7 @@
         '<img alt="" width="113" height="113" src="' + qrDataUrl(payload) + '">' +
         '<div class="text">' +
         '<div class="code">' + seat.code + "</div>" +
-        '<div class="meta">QR: ' + payload + (meta ? " · " + meta : "") + "</div>" +
+        (meta ? '<div class="meta">' + meta + "</div>" : "") +
         "</div></div>"
       );
     }
