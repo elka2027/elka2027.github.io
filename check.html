@@ -271,7 +271,7 @@
     function scheduleAutoClose(outcome) {
       clearAutoClose();
       // ок — коротко; повтор/ошибка — чуть дольше, чтобы успеть прочитать
-      var ms = 2000;
+      var ms = 3000;
       autoCloseTimer = setTimeout(function () {
         autoCloseTimer = 0;
         var closeBtn = C.el("resultClose");
