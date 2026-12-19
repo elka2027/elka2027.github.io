@@ -45,7 +45,9 @@
   <button type="button" data-s="bright">10. Яркий «проход открыт» около 1,2 сек</button>
   <button type="button" data-s="piano">11. Мягкое пианино около 1,4 сек</button>
   <button type="button" data-s="success">12. Длинный успешный аккорд около 1,6 сек</button>
-  <p style="margin-top:1.2rem">Успешная проверка в стиле нынешнего звука повтора:</p>
+  <p style="margin-top:1.2rem">Сначала нынешний звук повтора — его не меняем:</p>
+  <button type="button" data-s="reuseNow">Повтор сейчас</button>
+  <p style="margin-top:1.2rem">Успешная проверка в том же стиле:</p>
   <button type="button" data-s="okReuse1">У1. Два сигнала вверх, как повтор, но выше</button>
   <button type="button" data-s="okReuse2">У2. Три восходящих треугольных тона</button>
   <button type="button" data-s="okReuse3">У3. Тот же ритм повтора, только вверх</button>
@@ -120,6 +122,10 @@
         beep(659, 1.5, "sine", 0.09, 0);
         beep(784, 1.5, "sine", 0.1, 0);
         beep(1046, 1.2, "sine", 0.08, 0.2);
+      } else if (kind === "reuseNow") {
+        beep(440, 0.28, "triangle", 0.09, 0);
+        beep(440, 0.28, "triangle", 0.09, 0.34);
+        beep(330, 0.38, "triangle", 0.1, 0.68);
       } else if (kind === "okReuse1") {
         beep(523, 0.28, "triangle", 0.1, 0);
         beep(659, 0.42, "triangle", 0.11, 0.32);
