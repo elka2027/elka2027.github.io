@@ -230,23 +230,23 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 .countdown {
   position: absolute;
-  top: 0.15rem;
+  top: 0.35rem;
   left: 0;
   right: 0;
+  z-index: 5;
   display: grid;
   place-items: start center;
   pointer-events: none;
-  font-size: 3.4rem;
+  font-size: 3.6rem;
   font-weight: 800;
   line-height: 1;
-  color: rgba(232, 244, 240, 0.28);
+  color: rgba(255, 255, 255, 0.42);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
   letter-spacing: -0.04em;
-  z-index: 0;
 }
 
-.result > *:not(.countdown) {
-  position: relative;
-  z-index: 1;
+.countdown[hidden] {
+  display: none !important;
 }
 
 .result.ok { border-color: rgba(47, 221, 122, 0.5); }

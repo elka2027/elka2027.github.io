@@ -476,7 +476,6 @@
     box.className = "result " + (outcome === "ok" ? "ok" : outcome === "reuse" ? "reuse" : "bad");
     box.hidden = false;
     box.innerHTML =
-      '<div class="countdown" id="resultCountdown" aria-hidden="true">3</div>' +
       '<div class="result-top"><button type="button" id="resultClose" aria-label="Закрыть">✕</button></div>' +
       '<div class="mark ' +
       (outcome === "ok" ? "ok" : outcome === "reuse" ? "reuse" : "bad") +
