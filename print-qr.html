@@ -196,6 +196,13 @@
           <option value="short">Снизу вверх (переворот через верх)</option>
         </select>
       </label>
+      <label>Порядок листов
+        <select id="pageOrder">
+          <option value="asc" selected>С начала</option>
+          <option value="desc">С конца</option>
+        </select>
+      </label>
+      <button type="button" class="secondary" id="btnFromEnd">Все с конца</button>
       <button type="button" class="secondary" id="btnTrial">Пробный лист</button>
       <button type="button" class="secondary" id="btnPreview">Показать</button>
       <button type="button" class="primary" id="btnPrint">Печать</button>
@@ -218,6 +225,7 @@
     var fromPage = document.getElementById("fromPage");
     var toPage = document.getElementById("toPage");
     var flipEl = document.getElementById("flip");
+    var pageOrderEl = document.getElementById("pageOrder");
 
     function pageCount() {
       return Math.max(1, Math.ceil(seats.length / PER_PAGE));
@@ -263,8 +271,10 @@
       fromPage.value = from;
       toPage.value = to;
       var flip = flipEl.value;
+      var reversePages = pageOrderEl.value === "desc";
       var html = "";
-      for (var p = from; p <= to; p++) {
+      var p = reversePages ? to : from;
+      while (reversePages ? p >= from : p <= to) {
         var start = (p - 1) * PER_PAGE;
         var stack = [];
         for (var i = 0; i < PER_PAGE; i++) stack.push(seats[start + i] || null);
@@ -272,6 +282,7 @@
         html += '<section class="sheet" aria-label="Лист ' + p + '">';
         for (var j = 0; j < order.length; j++) html += cellHtml(order[j]);
         html += '<div class="sheet-tail" aria-hidden="true"></div></section>';
+        p += reversePages ? -1 : 1;
       }
       sheetsEl.innerHTML = html;
       statusEl.className = "";
@@ -283,7 +294,8 @@
         from +
         "–" +
         to +
-        (flip === "short" ? " · снизу вверх" : " · сверху вниз");
+        (flip === "short" ? " · снизу вверх" : " · сверху вниз") +
+        (reversePages ? " · листы с конца" : "");
     }
 
     async function boot() {
@@ -317,7 +329,14 @@
       render();
       window.print();
     });
+    document.getElementById("btnFromEnd").addEventListener("click", function () {
+      fromPage.value = 1;
+      toPage.value = pageCount();
+      pageOrderEl.value = "desc";
+      render();
+    });
     flipEl.addEventListener("change", render);
+    pageOrderEl.addEventListener("change", render);
     fromPage.addEventListener("change", render);
     toPage.addEventListener("change", render);
 
