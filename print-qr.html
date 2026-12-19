@@ -132,19 +132,25 @@
     .text {
       display: flex;
       flex-direction: column;
-      gap: 1.5mm;
+      gap: 1.2mm;
       min-width: 0;
+    }
+    .event {
+      font-size: 8.5pt;
+      line-height: 1.25;
+      color: #1a2a28;
+    }
+    .place {
+      font-size: 12pt;
+      font-weight: 700;
+      line-height: 1.2;
     }
     .code {
       font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
-      font-size: 14pt;
-      font-weight: 700;
+      font-size: 10pt;
+      font-weight: 400;
       letter-spacing: 0.02em;
-    }
-    .meta {
-      font-size: 9pt;
-      color: #4d5f5b;
-      line-height: 1.25;
+      color: #3d4f4b;
     }
     .sheet-tail {
       flex: 1 1 auto;
@@ -244,8 +250,9 @@
         '<div class="cell">' +
         '<img alt="" width="113" height="113" src="' + qrDataUrl(payload) + '">' +
         '<div class="text">' +
+        '<div class="event">Епархиальная елка "Рождественский колейдаскоп"- 2027</div>' +
+        (meta ? '<div class="place">' + meta + "</div>" : "") +
         '<div class="code">' + seat.code + "</div>" +
-        (meta ? '<div class="meta">' + meta + "</div>" : "") +
         "</div></div>"
       );
     }
