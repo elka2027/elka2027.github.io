@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Прослушать звуки проверки</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #0b2a28;
+      color: #e8f4f0;
+      padding: 1.25rem;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.3rem; }
+    p { color: #9bb8b2; margin: 0 0 1rem; }
+    button {
+      display: block;
+      width: 100%;
+      margin: 0 0 0.65rem;
+      min-height: 3rem;
+      border: 0;
+      border-radius: 0.75rem;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      background: #d4f06a;
+      color: #071f1e;
+    }
+  </style>
+</head>
+<body>
+  <h1>Звуки правильной проверки</h1>
+  <p>Нажмите кнопку — сначала один раз, чтобы телефон разрешил звук.</p>
+  <button type="button" data-s="rise3">1. Три восходящих сигнала</button>
+  <button type="button" data-s="ding">2. Один громкий «динь»</button>
+  <button type="button" data-s="cash">3. Двойной сигнал, как на кассе</button>
+  <button type="button" data-s="fanfare">4. Короткий торжественный аккорд</button>
+
+  <script>
+    var audioCtx = null;
+    function ctx() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function beep(freq, duration, type, gainValue, delay) {
+      var c = ctx();
+      var osc = c.createOscillator();
+      var gain = c.createGain();
+      osc.type = type || "sine";
+      osc.frequency.value = freq;
+      var t0 = c.currentTime + (delay || 0);
+      gain.gain.setValueAtTime(gainValue, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.02);
+    }
+    function play(kind) {
+      ctx();
+      if (kind === "rise3") {
+        beep(784, 0.14, "sine", 0.14, 0);
+        beep(988, 0.14, "sine", 0.14, 0.12);
+        beep(1319, 0.28, "sine", 0.16, 0.24);
+      } else if (kind === "ding") {
+        beep(1046, 0.55, "sine", 0.18, 0);
+        beep(2093, 0.35, "sine", 0.06, 0);
+      } else if (kind === "cash") {
+        beep(1200, 0.08, "square", 0.08, 0);
+        beep(1600, 0.12, "square", 0.09, 0.1);
+      } else if (kind === "fanfare") {
+        beep(523, 0.22, "triangle", 0.1, 0);
+        beep(659, 0.22, "triangle", 0.1, 0);
+        beep(784, 0.35, "triangle", 0.12, 0);
+        beep(1046, 0.4, "sine", 0.1, 0.18);
+      }
+    }
+    document.querySelectorAll("button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        play(btn.getAttribute("data-s"));
+      });
+    });
+  </script>
+</body>
+</html>
