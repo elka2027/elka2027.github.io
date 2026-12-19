@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#0b2a28">
   <title>Епархиальная елка - 10.01.2027</title>
-  <link rel="stylesheet" href="check.css?v=9">
+  <link rel="stylesheet" href="check.css?v=10">
 </head>
 <body>
   <div class="wrap">
@@ -34,7 +34,7 @@
 
   <script src="config.js?v=5"></script>
   <script src="lib/jsQR.js?v=5"></script>
-  <script src="check.js?v=5"></script>
+  <script src="check.js?v=6"></script>
   <script>
   (function () {
     var C = window.ElkaCheck;
@@ -50,6 +50,7 @@
     var frameSkip = 0;
     var REUSE_MS = 5000;
     var autoCloseTimer = 0;
+    var countdownTimer = 0;
     var audioCtx = null;
 
     function ensureAudio() {
@@ -266,12 +267,27 @@
         clearTimeout(autoCloseTimer);
         autoCloseTimer = 0;
       }
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = 0;
+      }
     }
 
     function scheduleAutoClose(outcome) {
       clearAutoClose();
-      // ок — коротко; повтор/ошибка — чуть дольше, чтобы успеть прочитать
       var ms = 3000;
+      var left = 3;
+      var countEl = C.el("resultCountdown");
+      if (countEl) countEl.textContent = String(left);
+      countdownTimer = setInterval(function () {
+        left -= 1;
+        var node = C.el("resultCountdown");
+        if (node) node.textContent = left > 0 ? String(left) : "";
+        if (left <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = 0;
+        }
+      }, 1000);
       autoCloseTimer = setTimeout(function () {
         autoCloseTimer = 0;
         var closeBtn = C.el("resultClose");

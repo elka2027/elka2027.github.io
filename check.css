@@ -225,6 +225,25 @@ button:disabled { opacity: 0.55; cursor: default; }
   background: rgba(15, 51, 49, 0.94);
   text-align: center;
   animation: pop 0.32s ease both;
+  overflow: hidden;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: 5.5rem;
+  font-weight: 800;
+  color: rgba(232, 244, 240, 0.22);
+  letter-spacing: -0.04em;
+  z-index: 0;
+}
+
+.result > *:not(.countdown) {
+  position: relative;
+  z-index: 1;
 }
 
 .result.ok { border-color: rgba(47, 221, 122, 0.5); }
