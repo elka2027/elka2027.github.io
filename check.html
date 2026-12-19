@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#0b2a28">
   <title>Епархиальная елка - 10.01.2027</title>
-  <link rel="stylesheet" href="check.css?v=13">
+  <link rel="stylesheet" href="check.css?v=14">
 </head>
 <body>
   <div class="wrap">
@@ -23,6 +23,7 @@
 
     <div class="actions">
       <button type="button" class="primary" id="btnCam">Включить камеру</button>
+      <button type="button" class="secondary" id="btnTorch" hidden>Фонарик</button>
       <button type="button" class="secondary" id="btnManual">Вручную</button>
     </div>
 
@@ -104,7 +105,9 @@
     var camMsg = C.el("camMsg");
     var resultBox = C.el("resultBox");
     var btnCam = C.el("btnCam");
+    var btnTorch = C.el("btnTorch");
     var btnManual = C.el("btnManual");
+    var torchOn = false;
     var manualForm = C.el("manualForm");
     var manualInput = C.el("manualInput");
 
@@ -142,9 +145,37 @@
       }
     }
 
+    function videoTrack() {
+      return stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+    }
+
+    async function setTorch(on) {
+      var track = videoTrack();
+      if (!track) return false;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: !!on }] });
+        torchOn = !!on;
+        return true;
+      } catch (e1) {
+        try {
+          await track.applyConstraints({ torch: !!on });
+          torchOn = !!on;
+          return true;
+        } catch (e2) {
+          return false;
+        }
+      }
+    }
+
     function stopCam() {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
+      if (torchOn) setTorch(false);
+      torchOn = false;
+      if (btnTorch) {
+        btnTorch.hidden = true;
+        btnTorch.textContent = "Фонарик";
+      }
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
       stream = null;
       video.srcObject = null;
@@ -253,6 +284,11 @@
         if (playPromise && playPromise.then) await playPromise;
         stage.classList.add("live");
         btnCam.textContent = "Остановить";
+        if (btnTorch) {
+          btnTorch.hidden = false;
+          btnTorch.textContent = "Фонарик";
+        }
+        torchOn = false;
         lastValue = "";
         lastAt = 0;
         frameSkip = 0;
@@ -339,6 +375,18 @@
       ensureAudio(); // Safari разрешает звук только после жеста
       if (stream) stopCam();
       else startCam();
+    });
+
+    btnTorch.addEventListener("click", async function () {
+      if (!stream) return;
+      var ok = await setTorch(!torchOn);
+      if (!ok) {
+        modeBanner.className = "mode";
+        modeBanner.textContent =
+          "Этот телефон не даёт включить фонарик из браузера. Введите код вручную или подсветите билет отдельно.";
+        return;
+      }
+      btnTorch.textContent = torchOn ? "Выключить фонарик" : "Фонарик";
     });
 
     btnManual.addEventListener("click", function () {
