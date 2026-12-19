@@ -86,8 +86,10 @@
 
     function playOutcomeSound(outcome) {
       if (outcome === "ok") {
-        beep(880, 0.09, "sine", 0.09);
-        setTimeout(function () { beep(1175, 0.12, "sine", 0.08); }, 90);
+        // яркий восходящий сигнал «проход»
+        beep(784, 0.14, "sine", 0.12);
+        setTimeout(function () { beep(988, 0.14, "sine", 0.12); }, 120);
+        setTimeout(function () { beep(1319, 0.28, "sine", 0.14); }, 240);
       } else if (outcome === "reuse") {
         beep(440, 0.28, "triangle", 0.09);
         setTimeout(function () { beep(440, 0.28, "triangle", 0.09); }, 340);
