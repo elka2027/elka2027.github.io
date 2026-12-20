@@ -116,17 +116,8 @@
     var MANUAL_LOCKED_MSG = "Ручной ввод заработает 10.01.2027";
 
     function manualEntryOpen() {
-      try {
-        var day = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Europe/Minsk",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit"
-        }).format(new Date());
-        return day >= "2027-01-10";
-      } catch (e) {
-        return Date.now() >= Date.UTC(2027, 0, 9, 21, 0, 0);
-      }
+      // 10 января 2027, 12:00 по Москве
+      return Date.now() >= Date.UTC(2027, 0, 10, 9, 0, 0);
     }
 
     function applyManualGate() {
@@ -165,7 +156,7 @@
 
     async function boot() {
       applyManualGate();
-      setInterval(applyManualGate, 60000);
+      setInterval(applyManualGate, 10000);
       setMode();
       try {
         var seats = await C.loadSeats();

@@ -16,8 +16,9 @@
   h1{font-size:19px;margin:0}
   .event{color:var(--muted);font-size:13px;margin-top:1px}
   .upd{font-size:12px;color:var(--muted);text-align:right}
-  .adm{display:block;text-align:center;margin-top:10px;font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
+  .adm{display:block;width:100%;text-align:center;margin-top:10px;font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff;cursor:pointer}
   .adm:hover{border-color:var(--accent)}
+  button.adm{font:inherit;font-size:13px;color:var(--accent)}
   .upd .bad{color:#b42318}
   .banner{background:#fff6dd;border:1px solid #efd88a;color:#6b5200;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
   .stats{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -128,6 +129,7 @@
         <ul id="legend"></ul>
         <p class="hint noprint">Нажмите на строку, чтобы подсветить эти места на схеме.</p>
         <a class="adm noprint" id="admin" target="_blank" rel="noopener">🔒 Вход для администратора</a>
+        <button type="button" class="adm noprint" id="btnRefresh">Обновить данные</button>
       </div>
     </aside>
   </div>
@@ -468,8 +470,13 @@
     setInterval(loadChecked, Math.max(15, (CFG.refreshSec || 60)) * 1000);
   }
 
-  // Полное обновление страницы раз в 15 секунд
-  setInterval(function(){ location.reload(); }, 15 * 1000);
+  document.getElementById("btnRefresh").addEventListener("click", function(){
+    if(CFG.sheetUrl) load();
+    loadChecked();
+  });
+
+  // Полное обновление страницы раз в 1 минуту
+  setInterval(function(){ location.reload(); }, 60 * 1000);
 
   // сворачивание панели «Кому отдано»
   var mainEl = document.getElementById("main"), btnL = document.getElementById("btnLegend");
