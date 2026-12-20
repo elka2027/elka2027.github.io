@@ -10,7 +10,7 @@
 <body>
   <div class="wrap">
     <h1 class="brand">Епархиальная елка - 10.01.2027</h1>
-    <p class="lead">Наведите камеру на QR или введите код. Зелёное — проход, жёлтое — уже проходил.</p>
+    <p class="lead" id="lead">Наведите камеру на QR. Зелёное — проход, жёлтое — уже проходил.</p>
     <div class="mode" id="modeBanner">Загрузка…</div>
 
     <div class="stage" id="stage">
@@ -24,7 +24,7 @@
     <div class="actions">
       <button type="button" class="primary" id="btnCam">Включить камеру</button>
       <button type="button" class="secondary" id="btnTorch" hidden>Фонарик</button>
-      <button type="button" class="secondary" id="btnManual">Вручную</button>
+      <button type="button" class="secondary" id="btnManual" hidden>Вручную</button>
     </div>
 
     <form class="manual" id="manualForm">
@@ -110,6 +110,39 @@
     var torchOn = false;
     var manualForm = C.el("manualForm");
     var manualInput = C.el("manualInput");
+    var lead = C.el("lead");
+
+    function manualEntryOpen() {
+      try {
+        var day = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Europe/Minsk",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(new Date());
+        return day >= "2027-01-09";
+      } catch (e) {
+        return Date.now() >= Date.UTC(2027, 0, 8, 21, 0, 0);
+      }
+    }
+
+    function applyManualGate() {
+      var open = manualEntryOpen();
+      btnManual.hidden = !open;
+      if (!open) {
+        manualForm.classList.remove("on");
+        manualInput.value = "";
+      }
+      if (lead) {
+        lead.textContent = open
+          ? "Наведите камеру на QR или введите код. Зелёное — проход, жёлтое — уже проходил."
+          : "Наведите камеру на QR. Зелёное — проход, жёлтое — уже проходил.";
+      }
+    }
+
+    function showManualFallback() {
+      if (manualEntryOpen()) manualForm.classList.add("on");
+    }
 
     function setMode() {
       if (C.scriptUrl()) {
@@ -122,6 +155,8 @@
     }
 
     async function boot() {
+      applyManualGate();
+      setInterval(applyManualGate, 60000);
       setMode();
       try {
         var seats = await C.loadSeats();
@@ -246,14 +281,18 @@
     async function startCam() {
       if (!C.isSecureCameraContext()) {
         camMsg.hidden = false;
-        camMsg.textContent = "Камера доступна только по HTTPS.";
-        manualForm.classList.add("on");
+        camMsg.textContent = manualEntryOpen()
+          ? "Камера доступна только по HTTPS. Введите код вручную."
+          : "Камера доступна только по HTTPS.";
+        showManualFallback();
         return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         camMsg.hidden = false;
-        camMsg.textContent = "Камера недоступна в этом браузере. Введите код вручную.";
-        manualForm.classList.add("on");
+        camMsg.textContent = manualEntryOpen()
+          ? "Камера недоступна в этом браузере. Введите код вручную."
+          : "Камера недоступна в этом браузере.";
+        showManualFallback();
         return;
       }
       // Детектор QR — без ожидания; на iPhone сразу jsQR
@@ -269,8 +308,10 @@
       }
       if (!useJsQR && !("BarcodeDetector" in window)) {
         camMsg.hidden = false;
-        camMsg.textContent = "Библиотека QR не загрузилась. Обновите страницу или введите код вручную.";
-        manualForm.classList.add("on");
+        camMsg.textContent = manualEntryOpen()
+          ? "Библиотека QR не загрузилась. Обновите страницу или введите код вручную."
+          : "Библиотека QR не загрузилась. Обновите страницу.";
+        showManualFallback();
         return;
       }
       camMsg.hidden = true;
@@ -295,8 +336,10 @@
         scanLoop();
       } catch (e) {
         camMsg.hidden = false;
-        camMsg.textContent = "Разрешите доступ к камере в Safari и нажмите снова, либо введите код вручную.";
-        manualForm.classList.add("on");
+        camMsg.textContent = manualEntryOpen()
+          ? "Разрешите доступ к камере в Safari и нажмите снова, либо введите код вручную."
+          : "Разрешите доступ к камере в Safari и нажмите снова.";
+        showManualFallback();
         stopCam();
       }
     }
@@ -383,13 +426,16 @@
       if (!ok) {
         modeBanner.className = "mode";
         modeBanner.textContent =
-          "Этот телефон не даёт включить фонарик из браузера. Введите код вручную или подсветите билет отдельно.";
+          manualEntryOpen()
+            ? "Этот телефон не даёт включить фонарик из браузера. Введите код вручную или подсветите билет отдельно."
+            : "Этот телефон не даёт включить фонарик из браузера. Подсветите билет отдельно.";
         return;
       }
       btnTorch.textContent = torchOn ? "Выключить фонарик" : "Фонарик";
     });
 
     btnManual.addEventListener("click", function () {
+      if (!manualEntryOpen()) return;
       ensureAudio();
       manualForm.classList.toggle("on");
       if (manualForm.classList.contains("on")) manualInput.focus();
@@ -397,6 +443,7 @@
 
     manualForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!manualEntryOpen()) return;
       var value = manualInput.value;
       if (!value.trim()) return;
       manualInput.value = "";
