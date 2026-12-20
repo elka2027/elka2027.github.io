@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#0b2a28">
   <title>Епархиальная елка - 10.01.2027</title>
-  <link rel="stylesheet" href="check.css?v=14">
+  <link rel="stylesheet" href="check.css?v=15">
 </head>
 <body>
   <div class="wrap">
@@ -24,8 +24,9 @@
     <div class="actions">
       <button type="button" class="primary" id="btnCam">Включить камеру</button>
       <button type="button" class="secondary" id="btnTorch" hidden>Фонарик</button>
-      <button type="button" class="secondary" id="btnManual" hidden>Вручную</button>
+      <button type="button" class="secondary locked" id="btnManual" aria-disabled="true">Вручную</button>
     </div>
+    <p class="manual-note" id="manualNote">Ручной ввод заработает 10.01.2027</p>
 
     <form class="manual" id="manualForm">
       <input id="manualInput" inputmode="text" autocomplete="off" placeholder="П-1-1 или P-1-1" aria-label="Код билета">
@@ -111,6 +112,8 @@
     var manualForm = C.el("manualForm");
     var manualInput = C.el("manualInput");
     var lead = C.el("lead");
+    var manualNote = C.el("manualNote");
+    var MANUAL_LOCKED_MSG = "Ручной ввод заработает 10.01.2027";
 
     function manualEntryOpen() {
       try {
@@ -120,15 +123,21 @@
           month: "2-digit",
           day: "2-digit"
         }).format(new Date());
-        return day >= "2027-01-09";
+        return day >= "2027-01-10";
       } catch (e) {
-        return Date.now() >= Date.UTC(2027, 0, 8, 21, 0, 0);
+        return Date.now() >= Date.UTC(2027, 0, 9, 21, 0, 0);
       }
     }
 
     function applyManualGate() {
       var open = manualEntryOpen();
-      btnManual.hidden = !open;
+      btnManual.hidden = false;
+      btnManual.classList.toggle("locked", !open);
+      btnManual.setAttribute("aria-disabled", open ? "false" : "true");
+      if (manualNote) {
+        manualNote.hidden = open;
+        manualNote.textContent = MANUAL_LOCKED_MSG;
+      }
       if (!open) {
         manualForm.classList.remove("on");
         manualInput.value = "";
@@ -435,7 +444,13 @@
     });
 
     btnManual.addEventListener("click", function () {
-      if (!manualEntryOpen()) return;
+      if (!manualEntryOpen()) {
+        if (manualNote) {
+          manualNote.hidden = false;
+          manualNote.textContent = MANUAL_LOCKED_MSG;
+        }
+        return;
+      }
       ensureAudio();
       manualForm.classList.toggle("on");
       if (manualForm.classList.contains("on")) manualInput.focus();

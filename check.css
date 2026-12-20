@@ -191,7 +191,16 @@ button.secondary, .btn.secondary {
   border: 1px solid rgba(232, 244, 240, 0.14);
 }
 
-button:disabled { opacity: 0.55; cursor: default; }
+button:disabled,
+button.locked { opacity: 0.55; cursor: default; }
+
+.manual-note {
+  margin: 0.55rem 0 0;
+  color: rgba(232, 244, 240, 0.72);
+  font-size: 0.9rem;
+}
+
+.manual-note[hidden] { display: none; }
 
 .manual {
   display: none;
